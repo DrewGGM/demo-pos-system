@@ -1,4 +1,4 @@
-import { getAll, getById, create, update, remove } from '../../../src/services/mockBackend';
+import { getAll, getById, create, update, remove, idsDeModificadores } from '../../../src/services/mockBackend';
 
 export async function GetAllProducts() {
   return getAll('products');
@@ -16,25 +16,30 @@ export async function GetInventoryMovements(productId: number) {
     );
 }
 
-export async function AssignModifierToProduct(productId: number, modifierGroupId: number) {
+// Asignar/quitar un MODIFICADOR individual, igual que
+// `ProductService.AssignModifierToProduct` en Go (que recibe un modifierID y
+// lo agrega a la asociacion N:M). Antes esto trataba el argumento como id de
+// GRUPO: la pantalla mandaba ids de modificador, y como los rangos se solapan
+// (grupos 1..3, modificadores 1..10) colgaba grupos que nadie eligio.
+export async function AssignModifierToProduct(productId: number, modifierId: number) {
   const p = getById<any>('products', productId);
   if (!p) return;
-  const group = getById<any>('modifier_groups', modifierGroupId);
-  if (!group) return;
-  const modifiers = Array.isArray(p.modifiers) ? p.modifiers.slice() : [];
-  if (!modifiers.find((m: any) => m.id === modifierGroupId)) {
-    modifiers.push(group);
-    update('products', productId, { modifiers } as any);
+  const existe = getAll<any>('modifier_groups').some(
+    (g: any) => (g.modifiers || []).some((m: any) => m.id === modifierId)
+  );
+  if (!existe) return;
+  const ids = idsDeModificadores(p.modifiers);
+  if (!ids.includes(modifierId)) {
+    update('products', productId, { modifiers: [...ids, modifierId] } as any);
   }
 }
 
-export async function RemoveModifierFromProduct(productId: number, modifierGroupId: number) {
+export async function RemoveModifierFromProduct(productId: number, modifierId: number) {
   const p = getById<any>('products', productId);
   if (!p) return;
-  const modifiers = (Array.isArray(p.modifiers) ? p.modifiers : []).filter(
-    (m: any) => m.id !== modifierGroupId
-  );
-  update('products', productId, { modifiers } as any);
+  update('products', productId, {
+    modifiers: idsDeModificadores(p.modifiers).filter((id) => id !== modifierId),
+  } as any);
 }
 
 export async function GetModifierGroups() {

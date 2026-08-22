@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Grid,
@@ -97,6 +97,14 @@ const Products: React.FC = () => {
     lowStockProducts,
   } = useSelector((state: RootState) => state.products);
 
+  // Marcas ya presentes en el catalogo, para sugerirlas al escribir.
+  const marcasExistentes = useMemo(
+    () => Array.from(new Set(
+      products.map((p: any) => (p.brand || '').trim()).filter(Boolean)
+    )).sort((a, b) => a.localeCompare(b, 'es')),
+    [products],
+  );
+
   const [selectedTab, setSelectedTab] = useState(0);
   const [productDialog, setProductDialog] = useState(false);
   const [stockDialog, setStockDialog] = useState(false);
@@ -113,6 +121,7 @@ const Products: React.FC = () => {
     is_active: true,
     has_variable_price: false,
     sold_by_weight: false,
+    brand: '',
     track_inventory: true,
     tax_type_id: 5, // IVA 0% (Exento) por defecto — en restaurantes la mayoría de items no aplican IVA
     unit_measure_id: 796, // Porción by default (appropriate for restaurants)
@@ -893,6 +902,22 @@ const Products: React.FC = () => {
                 value={productForm.barcode}
                 onChange={(e) => setProductForm({ ...productForm, barcode: e.target.value })}
               />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Marca"
+                value={productForm.brand || ''}
+                onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })}
+                helperText="Alpina, Postobón… Se cruza con la categoría en Reportes → Marcas"
+                inputProps={{ list: 'marcas-existentes' }}
+              />
+              {/* Sugerir las marcas ya usadas evita que el mismo proveedor
+                  entre como "Postobon", "postobón" y "POSTOBON", que el
+                  informe contaria por separado. */}
+              <datalist id="marcas-existentes">
+                {marcasExistentes.map((m) => <option key={m} value={m} />)}
+              </datalist>
             </Grid>
             <Grid item xs={12}>
               <TextField

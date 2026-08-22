@@ -56,6 +56,7 @@ import { wailsReportsService } from '../../services/wailsReportsService';
 import { toast } from 'react-toastify';
 import { ArrowBack as ArrowBackIcon, ArrowForward as ArrowForwardIcon } from '@mui/icons-material';
 import { useDIANMode } from '../../hooks';
+import InformePorMarcas from './InformePorMarcas';
 
 const Reports: React.FC = () => {
   const { isDIANMode } = useDIANMode();
@@ -543,6 +544,7 @@ const Reports: React.FC = () => {
               <Tab key="sales-payments" label="Métodos de Pago" />,
               <Tab key="sales-customers" label="Clientes" />,
               <Tab key="sales-compare" label="Comparativo" />,
+              <Tab key="sales-brands" label="Marcas" />,
             ]
           )}
         </Tabs>
@@ -1002,6 +1004,19 @@ const Reports: React.FC = () => {
               </Paper>
             </Grid>
           </>
+        )}
+
+        {/* Marcas: la dimension que un minimercado necesita y que la pestana de
+            categorias no responde. Usa el mismo rango de fechas y el mismo
+            filtro de modo DIAN que el resto de la pagina. */}
+        {selectedTab === 5 && (
+          <Grid item xs={12}>
+            <InformePorMarcas
+              desde={format(dateRange.start, 'yyyy-MM-dd')}
+              hasta={format(dateRange.end, 'yyyy-MM-dd')}
+              onlyElectronic={isDIANMode}
+            />
+          </Grid>
         )}
       </Grid>
       )}

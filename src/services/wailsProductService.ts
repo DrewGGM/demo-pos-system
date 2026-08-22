@@ -1,4 +1,4 @@
-import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore } from './mockBackend';
+import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore, idsDeModificadores } from './mockBackend';
 import { Product, Category, ModifierGroup, Modifier } from '../types/models';
 import { leerEtiquetaDePeso, variantesDeGTIN, gtinValido } from '../utils/barcode';
 
@@ -11,35 +11,40 @@ class WailsProductService {
 
     return products.map((p: any) => {
       const category = categories.find((c: any) => c.id === p.category_id);
-      // Resolve modifier groups attached to the product
+      // El producto guarda ids de MODIFICADOR (como la asociacion N:M del
+      // backend). Aqui se resuelve cada uno a su modificador y a su grupo.
+      //
+      // Antes se interpretaban como ids de GRUPO, y los rangos se solapan: los
+      // grupos van 1..3 y los modificadores 1..10. Una Bandeja Paisa con los
+      // modificadores 1,2,3 (los tres terminos de carne) se leia como los
+      // grupos 1,2,3 — y aparecia pidiendo "Tamano Bebida".
       const resolvedModifiers: Modifier[] = [];
-      if (p.modifiers && Array.isArray(p.modifiers)) {
-        for (const mg of p.modifiers) {
-          const group = modifierGroups.find((g: any) => g.id === (mg.id || mg));
-          if (group && group.modifiers) {
-            for (const mod of group.modifiers) {
-              resolvedModifiers.push({
-                id: mod.id,
-                name: mod.name,
-                type: mod.type || 'addition',
-                price_change: mod.price_change || 0,
-                group_id: group.id,
-                group: {
-                  id: group.id,
-                  name: group.name,
-                  required: group.required || false,
-                  multiple: group.multiple || false,
-                  min_select: group.min_select || 0,
-                  max_select: group.max_select || 0,
-                  created_at: group.created_at || new Date().toISOString(),
-                  updated_at: group.updated_at || new Date().toISOString(),
-                } as ModifierGroup,
-                created_at: mod.created_at || new Date().toISOString(),
-                updated_at: mod.updated_at || new Date().toISOString(),
-              } as Modifier);
-            }
-          }
-        }
+      const grupoDe = (modId: number) =>
+        modifierGroups.find((g: any) => (g.modifiers || []).some((m: any) => m.id === modId));
+      for (const modId of idsDeModificadores(p.modifiers)) {
+        const group = grupoDe(modId);
+        if (!group) continue;
+        const mod = (group.modifiers || []).find((m: any) => m.id === modId);
+        if (!mod) continue;
+        resolvedModifiers.push({
+          id: mod.id,
+          name: mod.name,
+          type: mod.type || 'addition',
+          price_change: mod.price_change || 0,
+          group_id: group.id,
+          group: {
+            id: group.id,
+            name: group.name,
+            required: group.required || false,
+            multiple: group.multiple || false,
+            min_select: group.min_select || 0,
+            max_select: group.max_select || 0,
+            created_at: group.created_at || new Date().toISOString(),
+            updated_at: group.updated_at || new Date().toISOString(),
+          } as ModifierGroup,
+          created_at: mod.created_at || new Date().toISOString(),
+          updated_at: mod.updated_at || new Date().toISOString(),
+        } as Modifier);
       }
 
       return {
@@ -62,6 +67,7 @@ class WailsProductService {
         // cualquier edicion, y el POS nunca veia que un producto va por peso.
         barcode: p.barcode || '',
         internal_code: p.internal_code || '',
+        brand: p.brand || '',
         sold_by_weight: p.sold_by_weight ?? false,
         track_inventory: p.track_inventory ?? true,
         is_active: p.is_active ?? true,
@@ -84,12 +90,20 @@ class WailsProductService {
   }
 
   async createProduct(product: Partial<Product>): Promise<Product> {
-    const created = create<any>('products', { ...product, is_active: true, modifiers: product.modifiers || [] });
+    // El formulario devuelve los modificadores ya resueltos (objetos); se
+    // guardan siempre como ids, que es la forma canonica.
+    const created = create<any>('products', {
+      ...product,
+      is_active: true,
+      modifiers: idsDeModificadores(product.modifiers),
+    });
     return this.getProductById(created.id);
   }
 
   async updateProduct(id: number, product: Partial<Product>): Promise<void> {
-    update<any>('products', id, product);
+    const parche: any = { ...product };
+    if ('modifiers' in parche) parche.modifiers = idsDeModificadores(parche.modifiers);
+    update<any>('products', id, parche);
   }
 
   async deleteProduct(id: number): Promise<void> {

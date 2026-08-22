@@ -38,6 +38,9 @@ export interface Product extends BaseModel {
   barcode?: string;
   // Codigo corto del propio negocio ("la guayaba es el 1"): se teclea y basta.
   internal_code?: string;
+  // Marca (Alpina, Postobon). Es una dimension ORTOGONAL a la categoria: se
+  // cruzan, no se sustituyen. "Cuanto vendi de Postobon DENTRO de Bebidas".
+  brand?: string;
   // Se cobra por peso: `price` es $/kg y la cantidad del renglon son kilos
   // (fruver, carniceria, granero).
   sold_by_weight?: boolean;
