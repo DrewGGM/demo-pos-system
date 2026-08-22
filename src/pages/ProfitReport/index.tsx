@@ -15,6 +15,8 @@ import {
 } from '@mui/icons-material';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+// Sin locale el selector pide MM/DD/YYYY en una pantalla en espanol.
+import { es as localeEs } from 'date-fns/locale';
 import { wailsSalesService } from '../../services/wailsSalesService';
 import { toast } from 'react-toastify';
 
@@ -189,12 +191,12 @@ const ProfitReport: React.FC = () => {
             />
           </Grid>
           <Grid item xs={6} sm={4}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
               <DatePicker label="Desde" value={startDate} onChange={setStartDate} slotProps={{ textField: { fullWidth: true, size: 'small' } }} />
             </LocalizationProvider>
           </Grid>
           <Grid item xs={6} sm={4}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
               <DatePicker label="Hasta" value={endDate} onChange={setEndDate} slotProps={{ textField: { fullWidth: true, size: 'small' } }} />
             </LocalizationProvider>
           </Grid>

@@ -428,6 +428,10 @@ class WailsAuthService {
       is_active: isActive,
       active: isActive,
       last_login_at: e?.last_login_at || null,
+      // La columna "Ultimo Acceso" de la grilla lee `last_login`, no
+      // `last_login_at`: sin este alias mostraba "Nunca" para todos, incluido
+      // el usuario que acababa de entrar.
+      last_login: e?.last_login_at || null,
     } as Employee;
   }
 

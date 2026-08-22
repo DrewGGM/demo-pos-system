@@ -69,6 +69,8 @@ import {
 } from '@mui/material';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+// Sin locale el selector pide MM/DD/YYYY en una pantalla en espanol.
+import { es as localeEs } from 'date-fns/locale';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
@@ -222,7 +224,7 @@ const Accounting: React.FC = () => {
   const [tab, setTab] = useState(0);
 
   return (
-    <LocalizationProvider dateAdapter={AdapterDateFns}>
+    <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
       <Box sx={{ p: 2 }}>
         <Typography variant="h5" fontWeight="bold" gutterBottom>
           Contabilidad

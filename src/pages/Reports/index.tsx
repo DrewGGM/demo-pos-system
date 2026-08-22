@@ -21,6 +21,8 @@ import {
 } from '@mui/x-date-pickers';
 import { Chip } from '@mui/material';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+// Sin locale el selector pide MM/DD/YYYY en una pantalla en espanol.
+import { es as localeEs } from 'date-fns/locale';
 import {
   TrendingUp as TrendingUpIcon,
   TrendingDown as TrendingDownIcon,
@@ -438,7 +440,7 @@ const Reports: React.FC = () => {
               </IconButton>
 
               <Box sx={{ display: 'flex', gap: 2, flex: 1 }}>
-                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
                   <DatePicker
                     label="Fecha Inicio"
                     value={dateRange.start}
@@ -448,7 +450,7 @@ const Reports: React.FC = () => {
                     }}
                   />
                 </LocalizationProvider>
-                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
                   <DatePicker
                     label="Fecha Fin"
                     value={dateRange.end}

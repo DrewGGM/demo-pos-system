@@ -55,6 +55,10 @@ import {
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+// Sin locale, AdapterDateFns pide y muestra las fechas en MM/DD/YYYY: en una
+// pantalla en espanol para Colombia, "12/03/2026" se lee como 12 de marzo y se
+// interpreta como 3 de diciembre. Con `es` el formato pasa a DD/MM/YYYY.
+import { es as localeEs } from 'date-fns/locale';
 import { format, startOfDay, endOfDay } from 'date-fns';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '../../store';
@@ -197,9 +201,15 @@ const Sales: React.FC = () => {
     }
   };
 
+  /** Lo que queda por devolver de una venta ya reembolsada en parte. */
+  const porDevolverDe = (sale: Sale) => Math.max(0, sale.total - ((sale as any).refunded_amount || 0));
+
   const handleOpenRefundDialog = (sale: Sale) => {
     setSelectedSale(sale);
-    setRefundAmount(sale.total);
+    // Lo que QUEDA por devolver, no el total: el servicio acota el reembolso
+    // contra el acumulado, asi que proponer el total en una venta ya devuelta
+    // a medias garantizaba un error con la cifra que la propia pantalla sugiere.
+    setRefundAmount(porDevolverDe(sale));
     setRefundReason('');
     setRefundDialog(true);
     handleMenuClose();
@@ -221,8 +231,10 @@ const Sales: React.FC = () => {
       toast.success('Reembolso procesado');
       setRefundDialog(false);
       loadSalesHistory();
-    } catch (error) {
-      toast.error('Error al procesar reembolso');
+    } catch (error: any) {
+      // El motivo real importa: "quedan $2.000 por devolver" le dice al cajero
+      // que corregir; "Error al procesar reembolso" no le dice nada.
+      toast.error(error?.message || 'Error al procesar reembolso');
     }
   };
 
@@ -550,7 +562,7 @@ const Sales: React.FC = () => {
             />
           </Grid>
           <Grid item xs={12} sm={3}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
               <DatePicker
                 label="Desde"
                 value={startDate}
@@ -562,7 +574,7 @@ const Sales: React.FC = () => {
             </LocalizationProvider>
           </Grid>
           <Grid item xs={12} sm={3}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
               <DatePicker
                 label="Hasta"
                 value={endDate}
@@ -859,11 +871,21 @@ const Sales: React.FC = () => {
             <ViewIcon sx={{ mr: 1 }} /> Ver Respuesta DIAN
           </MenuItem>
         )}
+        {/* Reembolso: tambien sobre una venta devuelta A MEDIAS.
+            La condicion era `status === 'completed'` a secas, asi que en cuanto
+            una venta pasaba a `partial_refund` desaparecia la opcion y no habia
+            forma de devolverle al cliente el resto que se le habia prometido. */}
+        {selectedSale &&
+          (selectedSale.status === 'completed' ||
+            (selectedSale.status === 'partial_refund' && porDevolverDe(selectedSale) > 0)) && (
+            <MenuItem onClick={() => selectedSale && handleOpenRefundDialog(selectedSale)}>
+              {selectedSale.status === 'partial_refund'
+                ? `Reembolsar el resto ($${porDevolverDe(selectedSale).toLocaleString('es-CO')})`
+                : 'Reembolso'}
+            </MenuItem>
+          )}
         {selectedSale?.status === 'completed' && (
           <>
-            <MenuItem onClick={() => selectedSale && handleOpenRefundDialog(selectedSale)}>
-              Reembolso
-            </MenuItem>
             <Divider />
             <MenuItem onClick={() => selectedSale && handleDeleteSale(selectedSale)} sx={{ color: 'error.main' }}>
               <DeleteIcon sx={{ mr: 1 }} />

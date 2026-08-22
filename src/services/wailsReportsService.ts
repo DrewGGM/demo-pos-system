@@ -118,13 +118,26 @@ function buildPaymentBreakdown(filtered: any[]): { [key: string]: number } {
   return breakdown;
 }
 
+/**
+ * Renglones de una venta. La venta de la demo guarda sus items dentro de
+ * `order.items` (processSale incrusta la orden completa), no en `sale.items`:
+ * leer solo `sale.items` dejaba en cero los productos mas vendidos, el
+ * comparativo por categoria y el desempeno por empleado, aunque el total
+ * vendido saliera bien.
+ */
+function renglonesDe(sale: any): any[] {
+  if (Array.isArray(sale?.order?.items)) return sale.order.items;
+  if (Array.isArray(sale?.items)) return sale.items;
+  return [];
+}
+
 function buildTopProducts(filtered: any[]): ProductSalesData[] {
   const productsCatalog = getAll<any>('products');
   const productById = new Map<number, any>(productsCatalog.map((p: any) => [p.id, p]));
   const agg = new Map<number, { name: string; qty: number; total: number }>();
   let grandTotal = 0;
   for (const sale of filtered) {
-    const items: any[] = Array.isArray(sale.items) ? sale.items : [];
+    const items: any[] = renglonesDe(sale);
     for (const item of items) {
       const pid = item.product_id || item.product?.id;
       if (!pid) continue;
@@ -302,7 +315,7 @@ export const wailsReportsService = {
       const sales = filterSales(getAll<any>('sales'), range.start, range.end, onlyElectronic);
       const agg = new Map<number, number>();
       for (const sale of sales) {
-        const items: any[] = Array.isArray(sale.items) ? sale.items : [];
+        const items: any[] = renglonesDe(sale);
         for (const it of items) {
           const pid = it.product_id || it.product?.id;
           if (!pid) continue;
@@ -399,7 +412,7 @@ export const wailsReportsService = {
       const eid = sale.employee_id || sale.cashier_id;
       if (!eid) continue;
       const name = sale.employee?.name || employeeById.get(eid)?.name || `Empleado #${eid}`;
-      const items: any[] = Array.isArray(sale.items) ? sale.items : [];
+      const items: any[] = renglonesDe(sale);
       const itemQty = items.reduce((s, it) => s + (it.quantity || 0), 0);
       const entry = agg.get(eid) || { name, total: 0, count: 0, items: 0 };
       entry.total += sale.total || 0;

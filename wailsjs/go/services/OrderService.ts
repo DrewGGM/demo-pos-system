@@ -1,6 +1,7 @@
 import { getAll, getById, create, update, remove, generateOrderNumber } from '../../../src/services/mockBackend';
 import { applyOrderInventory } from '../../../src/services/demoInventory';
 import { toast } from 'react-toastify';
+import { wailsComboService } from '../../../src/services/wailsComboService';
 
 // Los avisos de stock los loguea el backend real; en la demo ademas los
 // mostramos, que es justo lo que se quiere ensenar en una demostracion.
@@ -40,10 +41,56 @@ export function liberarMesaSiQuedaVacia(tableId: number, excluirOrdenId?: number
   }
 }
 
+
+/**
+ * Expande los renglones de combo en los productos que lo componen.
+ *
+ * El carrito manda el combo como UN renglon con `is_combo: true` y
+ * `product_id` = id del COMBO. Sin expandirlo, ese id se lee aguas abajo como
+ * si fuera un producto: en la demo los combos 1, 2 y 3 chocan con Empanadas,
+ * Patacones y Bandeja Paisa, asi que vender el "Combo Paisa" descontaba
+ * empanadas y su receta, y el informe de margen se lo apuntaba a las empanadas.
+ * Es lo mismo que hace expandCombosInOrder en el backend real, incluida la
+ * decision de fallar antes que guardar un renglon con el id equivocado.
+ */
+async function expandirCombos(items: any[]): Promise<any[]> {
+  if (!items?.some((i: any) => i?.is_combo)) return items || [];
+
+  const expandidos: any[] = [];
+  for (const item of items) {
+    if (!item?.is_combo) {
+      expandidos.push(item);
+      continue;
+    }
+    const comboId = item.product_id;
+    const combo = getById<any>('combos', comboId);
+    if (!combo) {
+      throw new Error(`No se pudo armar el combo #${comboId}: no existe`);
+    }
+    const { items: lineas } = await wailsComboService.expandComboToOrderItems(
+      comboId, item.quantity || 1
+    );
+    if (!lineas.length) {
+      throw new Error(`No se pudo armar el combo #${comboId}: no tiene productos`);
+    }
+    for (const linea of lineas) {
+      expandidos.push({
+        ...linea,
+        combo_id: comboId,
+        combo_name: combo.name,
+        is_from_combo: true,
+        notes: item.notes || '',
+      });
+    }
+  }
+  return expandidos;
+}
+
 export async function CreateOrder(order: any) {
   const orderNumber = generateOrderNumber();
   const now = new Date().toISOString();
-  const items = (order.items || []).map((item: any, idx: number) => {
+  const crudos = await expandirCombos(order.items || []);
+  const items = crudos.map((item: any, idx: number) => {
     const unitPrice = item.unit_price || item.price || 0;
     const qty = item.quantity || 1;
     const subtotal = unitPrice * qty;
@@ -62,6 +109,9 @@ export async function CreateOrder(order: any) {
       tax,
       notes: item.notes || '',
       modifiers: item.modifiers || [],
+      combo_id: item.combo_id,
+      combo_name: item.combo_name,
+      is_from_combo: item.is_from_combo || false,
       status: 'pending',
       created_at: now,
       updated_at: now,
@@ -137,7 +187,8 @@ export async function UpdateOrder(order: any) {
   // Recompute items + subtotal from the items array sent by the cart, just
   // like CreateOrder. Without this, items added/removed after creation aren't
   // re-priced and the discount math goes off.
-  const items = (order.items || []).map((item: any, idx: number) => {
+  const crudos = await expandirCombos(order.items || []);
+  const items = crudos.map((item: any, idx: number) => {
     const unitPrice = item.unit_price || item.price || 0;
     const qty = item.quantity || 1;
     const subtotal = unitPrice * qty;
@@ -154,6 +205,9 @@ export async function UpdateOrder(order: any) {
       tax,
       notes: item.notes || '',
       modifiers: item.modifiers || [],
+      combo_id: item.combo_id,
+      combo_name: item.combo_name,
+      is_from_combo: item.is_from_combo || false,
       status: item.status || 'pending',
       created_at: item.created_at,
       updated_at: new Date().toISOString(),

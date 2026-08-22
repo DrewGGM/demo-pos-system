@@ -113,21 +113,27 @@ const Login: React.FC = () => {
     }
   };
 
+  // El teclado NO envia solo.
+  //
+  // Antes, al pulsar el cuarto digito se programaba un `handlePinLogin()` a los
+  // 100 ms. Esa funcion venia del render anterior, donde `pin` todavia tenia
+  // TRES digitos, asi que entraba por la rama `pin.length < 4` y respondia
+  // "El PIN debe tener al menos 4 digitos" — con cuatro digitos en pantalla.
+  // Y aunque la cifra hubiera sido la buena, enviar a los cuatro digitos rompe
+  // cualquier PIN de cinco o seis (los del propio seed son de cinco): el
+  // sistema los admite de 4 a 6, y nadie puede adivinar cuando termino de
+  // teclear. Se entra con el boton "Ingresar", que ya se habilita a los cuatro.
   const handlePinPadClick = (value: string) => {
     if (value === 'C') {
       setPin('');
       setError('');
-    } else if (value === '⌫') {
+      return;
+    }
+    if (value === '⌫') {
       setPin(pin.slice(0, -1));
-    } else if (pin.length < 6) {
-      setPin(pin + value);
+      return;
     }
-    
-    if (pin.length === 3 && value !== 'C' && value !== '⌫') {
-      setTimeout(() => {
-        handlePinLogin();
-      }, 100);
-    }
+    if (pin.length < 6) setPin(pin + value);
   };
 
   return (

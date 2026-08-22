@@ -1,6 +1,7 @@
 import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore } from './mockBackend';
 import { Sale, Customer, PaymentMethod, ProcessSaleData } from '../types/models';
 import { liberarMesaSiQuedaVacia } from '../../wailsjs/go/services/OrderService';
+import { applyOrderInventory } from './demoInventory';
 
 // DIAN Closing Report Types
 export interface CategorySalesDetail {
@@ -233,13 +234,44 @@ class WailsSalesService {
     return getAll<any>('sales').map((s: any) => this._mapSale(s));
   }
 
-  async getSalesHistory(limit: number = 100, offset: number = 0): Promise<{ sales: Sale[]; total: number }> {
-    const all = getAll<any>('sales');
-    const sorted = all.sort((a: any, b: any) => (b.created_at || '').localeCompare(a.created_at || ''));
-    const sliced = sorted.slice(offset, offset + limit);
+  /**
+   * Historial paginado. Antes ignoraba `startDate`, `endDate` y `search`, asi
+   * que los dos selectores de fecha y el buscador de la pagina Ventas no
+   * hacian absolutamente nada: siempre salia la lista completa.
+   */
+  async getSalesHistory(
+    limit: number = 100,
+    offset: number = 0,
+    startDate?: string,
+    endDate?: string,
+    search?: string,
+  ): Promise<{ sales: Sale[]; total: number }> {
+    const desde = startDate ? new Date(startDate).getTime() : null;
+    const hasta = endDate ? new Date(endDate).getTime() : null;
+    const termino = (search || '').trim().toLowerCase();
+
+    const filtradas = getAll<any>('sales').filter((s: any) => {
+      const cuando = new Date(s.created_at || 0).getTime();
+      if (desde !== null && Number.isFinite(desde) && cuando < desde) return false;
+      if (hasta !== null && Number.isFinite(hasta) && cuando > hasta) return false;
+      if (termino) {
+        const heno = [
+          s.sale_number,
+          s.customer?.name,
+          s.customer?.identification_number,
+          s.notes,
+        ].filter(Boolean).join(' ').toLowerCase();
+        if (!heno.includes(termino)) return false;
+      }
+      return true;
+    });
+
+    const ordenadas = filtradas.sort(
+      (a: any, b: any) => (b.created_at || '').localeCompare(a.created_at || '')
+    );
     return {
-      sales: sliced.map((s: any) => this._mapSale(s)),
-      total: all.length,
+      sales: ordenadas.slice(offset, offset + limit).map((s: any) => this._mapSale(s)),
+      total: filtradas.length,
     };
   }
 
@@ -506,14 +538,56 @@ class WailsSalesService {
       .map((s: any) => this._mapSale(s));
   }
 
+  /**
+   * Reembolso. Espeja SalesService.RefundSale del backend:
+   *
+   *  - Lo devuelto se acumula en `refunded_amount`. Sin ese acumulado, tres
+   *    devoluciones de $60.000 sobre una venta de $100.000 sacaban $180.000
+   *    del cajon sin que nada lo impidiera.
+   *  - El estado sale del acumulado, no del tramo: devolver 60 y luego 40
+   *    deja la venta como `refunded`, no en `partial_refund` para siempre.
+   *  - El genero vuelve al almacen SOLO si se deshace la venta entera. Un
+   *    reembolso parcial en un restaurante casi nunca es devolucion de
+   *    mercancia (es un ajuste de precio sobre comida ya servida): reponerla
+   *    seria inventar existencias.
+   */
   async refundSale(saleId: number, amount: number, reason: string, employeeId: number): Promise<void> {
     const sale = getById<any>('sales', saleId);
     if (!sale) throw new Error('Error al reembolsar venta');
-    const newStatus = amount >= (sale.total || 0) ? 'refunded' : 'partial_refund';
-    update<any>('sales', saleId, { status: newStatus, notes: (sale.notes ? sale.notes + ' | ' : '') + 'Reembolso: ' + reason });
+    if (sale.status === 'refunded') throw new Error('La venta ya fue reembolsada por completo');
+    if (!(amount > 0)) throw new Error('El monto a reembolsar debe ser mayor que cero');
+
+    const total = sale.total || 0;
+    const yaDevuelto = sale.refunded_amount || 0;
+    if (yaDevuelto + amount > total + 0.01) {
+      throw new Error(
+        `No se puede devolver ${amount}: de esta venta (${total}) ya se devolvieron ` +
+        `${yaDevuelto}, quedan ${total - yaDevuelto}`
+      );
+    }
+
+    const totalDevuelto = yaDevuelto + amount;
+    const devueltaEntera = totalDevuelto >= total - 0.01;
+
+    update<any>('sales', saleId, {
+      status: devueltaEntera ? 'refunded' : 'partial_refund',
+      refunded_amount: totalDevuelto,
+      notes: (sale.notes ? sale.notes + ' | ' : '') + 'Reembolso: ' + reason,
+    });
+
+    if (devueltaEntera) {
+      const items = sale.order?.items || [];
+      applyOrderInventory(items, 'restore', `Reembolso venta ${sale.sale_number || saleId}`, employeeId);
+    }
   }
 
+  /** Borrar una venta deshace su efecto en inventario, como en produccion. */
   async deleteSale(saleId: number, employeeId: number): Promise<void> {
+    const sale = getById<any>('sales', saleId);
+    if (sale && sale.status !== 'refunded') {
+      const items = sale.order?.items || [];
+      applyOrderInventory(items, 'restore', `Venta eliminada ${sale.sale_number || saleId}`, employeeId);
+    }
     remove('sales', saleId);
   }
 
@@ -709,6 +783,7 @@ class WailsSalesService {
       change: s.change || 0,
       payment_method: s.payment_method || '',
       status: s.status as 'completed' | 'refunded' | 'partial_refund',
+      refunded_amount: s.refunded_amount || 0,
       invoice_type: s.invoice_type || 'none',
       needs_electronic_invoice: s.needs_electronic_invoice || false,
       electronic_invoice: s.electronic_invoice,
