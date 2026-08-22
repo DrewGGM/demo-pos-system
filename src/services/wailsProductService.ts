@@ -55,6 +55,12 @@ class WailsProductService {
         // Costos y Ganancias no podia calcular margen de un producto creado
         // desde la app.
         cost: p.cost || 0,
+        // `barcode` y `sold_by_weight` tienen que dar la vuelta completa: el
+        // formulario de producto se rellena desde este objeto y UpdateProduct
+        // reescribe la fila entera, asi que perderlos aqui los borraba en
+        // cualquier edicion, y el POS nunca veia que un producto va por peso.
+        barcode: p.barcode || '',
+        sold_by_weight: p.sold_by_weight ?? false,
         track_inventory: p.track_inventory ?? true,
         is_active: p.is_active ?? true,
         has_variable_price: p.has_variable_price ?? false,

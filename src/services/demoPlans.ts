@@ -55,6 +55,7 @@ export const DEMO_PLANS: DemoPlan[] = [
       'dian_invoicing',
       'credit_notes',
       'invoice_limits',
+      'sold_by_weight',
     ],
     hasDian: true,
     highlights: [
@@ -86,6 +87,7 @@ export const DEMO_PLANS: DemoPlan[] = [
       'invoice_limits',
       'ingredients',
       'reports_pwa',
+      'sold_by_weight',
     ],
     hasDian: true,
     highlights: [
@@ -123,6 +125,7 @@ export const DEMO_PLANS: DemoPlan[] = [
       'mcp_ai',
       'multi_branch',
       'tunneling',
+      'sold_by_weight',
     ],
     hasDian: true,
     highlights: [

@@ -73,6 +73,11 @@ const SEED_PRODUCTS = [
   { id: 14, name: 'Brownie con Helado', price: 14000, cost: 5800, category_id: 4, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Brownie caliente con helado de vainilla', image: imgBrownieHelado, modifiers: [] },
   { id: 15, name: 'Arroz Extra', price: 4000, cost: 800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Porción extra de arroz blanco', image: imgArroz, modifiers: [] },
   { id: 16, name: 'Ensalada Extra', price: 5000, cost: 1800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Ensalada fresca del día', image: imgEnsalada, modifiers: [] },
+  // Vendidos por peso: `price` es $/kg y la cantidad del renglon son kilos.
+  // La chuleta lleva conteo (el stock esta en kg); el buffet no, porque lo que
+  // se pesa es el plato servido, no una existencia contable.
+  { id: 17, name: 'Chuleta de Cerdo', price: 29900, cost: 18500, category_id: 2, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, tax_type_id: 1, description: 'Precio por kilo — se pesa en el mostrador', image: '', modifiers: [] },
+  { id: 18, name: 'Buffet por Peso', price: 34900, cost: 15000, category_id: 2, stock: 0, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, tax_type_id: 1, description: 'Sirvase y pese: se cobra por kilo', image: '', modifiers: [] }
 ]
 
 
@@ -271,6 +276,8 @@ const SEED_RESTAURANT_CONFIG = {
   phone: '3001234567',
   email: 'demo@restaurantpos.co',
   logo: '',
+  // Redondeo del importe de los renglones por peso: 'nearest' | 'up' | 'down'.
+  weight_rounding_mode: 'nearest',
   enable_inventory_module: true,
   enable_ingredients_module: true,
   enable_combos_module: true,
@@ -338,7 +345,14 @@ export function initDemoData() {
     // siguiente F5. Una migracion no puede seguir corrigiendo un ajuste que su
     // dueno ya cambio a proposito.
     if (!localStorage.getItem(STORAGE_PREFIX + 'modules_v2')) {
-      const cfg = getStore<any>('restaurant_config', null)
+      // Los dos productos por peso llegaron despues del seed original.
+    const catalogo = getStore<any[]>('products', [])
+    if (catalogo.length > 0 && !catalogo.some((p: any) => p.sold_by_weight)) {
+      const porPeso = SEED_PRODUCTS.filter((p: any) => p.sold_by_weight)
+      const yaEstan = new Set(catalogo.map((p: any) => p.name))
+      setStore('products', [...catalogo, ...porPeso.filter((p: any) => !yaEstan.has(p.name))])
+    }
+    const cfg = getStore<any>('restaurant_config', null)
       if (cfg) {
         setStore('restaurant_config', {
           ...cfg,

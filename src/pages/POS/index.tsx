@@ -59,6 +59,8 @@ import PaymentDialog from '../../components/pos/PaymentDialog';
 import CustomerDialog from '../../components/pos/CustomerDialog';
 import ModifierDialog from '../../components/pos/ModifierDialog';
 import PriceInputDialog from '../../components/pos/PriceInputDialog';
+import WeightInputDialog from '../../components/pos/WeightInputDialog';
+import { roundWeightMoney } from '../../utils/weightRounding';
 import TableSelector from '../../components/pos/TableSelector';
 import OrderList from '../../components/pos/OrderList';
 import DeliveryInfoDialog, { DeliveryInfo } from '../../components/pos/DeliveryInfoDialog';
@@ -124,6 +126,10 @@ const POS: React.FC = () => {
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
   const [modifierDialogOpen, setModifierDialogOpen] = useState(false);
   const [priceInputDialogOpen, setPriceInputDialogOpen] = useState(false);
+  const [weightInputDialogOpen, setWeightInputDialogOpen] = useState(false);
+  // Modo de redondeo del importe de los renglones por peso, igual que en la
+  // app real (RestaurantConfig.weight_rounding_mode).
+  const [weightRoundingMode, setWeightRoundingMode] = useState<string>('nearest');
   const [tableDialogOpen, setTableDialogOpen] = useState(false);
   const [notesDialogOpen, setNotesDialogOpen] = useState(false);
   const [orderTypeDialogOpen, setOrderTypeDialogOpen] = useState(false);
@@ -161,6 +167,7 @@ const POS: React.FC = () => {
   const [originalOrderIdForSplit, setOriginalOrderIdForSplit] = useState<number | null>(null);
   const [selectedProductForModifier, setSelectedProductForModifier] = useState<Product | null>(null);
   const [selectedProductForPrice, setSelectedProductForPrice] = useState<Product | null>(null);
+  const [selectedProductForWeight, setSelectedProductForWeight] = useState<Product | null>(null);
   const [selectedItemForModifierEdit, setSelectedItemForModifierEdit] = useState<OrderItem | null>(null);
   const [selectedItemForNotes, setSelectedItemForNotes] = useState<OrderItem | null>(null);
   const [itemNotes, setItemNotes] = useState('');
@@ -286,11 +293,17 @@ const POS: React.FC = () => {
       items.map((item) => {
         const base = item.product?.price ?? item.unit_price ?? 0;
         const unit = applyPriceList(base, item.product_id);
-        return { ...item, unit_price: unit, subtotal: unit * (item.quantity || 1) };
+        const bruto = unit * (item.quantity || 1);
+        // $/kg x kg cae en fracciones de peso: se redondea con el mismo modo
+        // que usa el resto del calculo, si no el carrito y el cobro difieren.
+        const subtotal = item.product?.sold_by_weight === true
+          ? roundWeightMoney(bruto, weightRoundingMode)
+          : bruto;
+        return { ...item, unit_price: unit, subtotal };
       }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyPriceList]);
+  }, [applyPriceList, weightRoundingMode]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -573,6 +586,7 @@ const POS: React.FC = () => {
         setDefaultConsumerEmail(config.default_consumer_email || config.email || '');
         setServiceChargeEnabled((config as any).service_charge_enabled || false);
         setServiceChargePercent((config as any).service_charge_percent || 10);
+        setWeightRoundingMode((config as any).weight_rounding_mode || 'nearest');
         setSelfServiceEnabled(!!(config as any).enable_shifts_module);
         const discountsFlag = (config as any).enable_discounts_module;
         setDiscountsModuleEnabled(discountsFlag === undefined ? true : !!discountsFlag);
@@ -688,6 +702,14 @@ const POS: React.FC = () => {
       });
     }
 
+    // Por peso antes que por precio variable: un producto de fruver lleva su
+    // precio en $/kg, lo que hace falta preguntar es cuanto pesa.
+    if (product.sold_by_weight === true) {
+      setSelectedProductForWeight(product);
+      setWeightInputDialogOpen(true);
+      return;
+    }
+
     if (product.has_variable_price === true) {
       setSelectedProductForPrice(product);
       setPriceInputDialogOpen(true);
@@ -774,6 +796,16 @@ const POS: React.FC = () => {
     });
   }, [cashRegisterId, orderItems, updateItemQuantity]);
 
+  /**
+   * Cuantos articulos hay en el carrito.
+   *
+   * Sumar `quantity` a secas cuenta KILOS en los renglones por peso: media
+   * libra de chuleta salia como "0.5 items". Un renglon pesado es un articulo;
+   * los demas aportan sus unidades.
+   */
+  const contarArticulos = (items: OrderItem[]): number =>
+    items.reduce((n, it) => n + (it.product?.sold_by_weight === true ? 1 : (it.quantity || 0)), 0);
+
   const orderTotals = useMemo(() => {
     const subtotal = orderItems.reduce((sum, item) => sum + (item.subtotal || 0), 0);
 
@@ -809,7 +841,7 @@ const POS: React.FC = () => {
       baseAfterDiscount,
       serviceCharge,
       total,
-      itemCount: orderItems.reduce((sum, item) => sum + item.quantity, 0),
+      itemCount: contarArticulos(orderItems),
       isIVAResponsible,
     };
   }, [orderItems, companyLiabilityId, serviceChargeEnabled, includeServiceCharge, serviceChargePercent, discountRaw, discountType]);
@@ -1395,6 +1427,13 @@ const POS: React.FC = () => {
                         </Typography>
                         <Typography variant="h6" color="primary" fontWeight={800} sx={{ letterSpacing: '-0.01em', mt: 'auto' }}>
                           ${product.price.toLocaleString('es-CO')}
+                          {/* Un precio por kilo sin decirlo se lee como el
+                              precio de la pieza: $29.900 por una chuleta. */}
+                          {product.sold_by_weight === true && (
+                            <Typography component="span" variant="body2" color="text.secondary" fontWeight={600}>
+                              {' '}/kg
+                            </Typography>
+                          )}
                         </Typography>
                         {/* Only show stock warning for products with inventory tracking enabled */}
                         {product.track_inventory !== false && product.stock <= 5 && (
@@ -1445,7 +1484,7 @@ const POS: React.FC = () => {
             <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.05rem' }}>Orden Actual</Typography>
             {orderItems.length > 0 && (
               <Chip
-                label={`${orderItems.reduce((n, it) => n + it.quantity, 0)} ítems`}
+                label={`${contarArticulos(orderItems)} ítems`}
                 size="small"
                 sx={{ ml: 'auto', height: 22, fontSize: '0.72rem', bgcolor: 'primary.main', color: 'primary.contrastText' }}
               />
@@ -1882,6 +1921,42 @@ const POS: React.FC = () => {
             setModifierDialogOpen(false);
             setSelectedProductForModifier(null);
             setSelectedItemForModifierEdit(null);
+          }}
+        />
+      )}
+
+      {selectedProductForWeight && (
+        <WeightInputDialog
+          open={weightInputDialogOpen}
+          onClose={() => {
+            setWeightInputDialogOpen(false);
+            setSelectedProductForWeight(null);
+          }}
+          productName={selectedProductForWeight.name}
+          pricePerKg={applyPriceList(selectedProductForWeight.price, selectedProductForWeight.id)}
+          roundingMode={weightRoundingMode}
+          onConfirm={(kilos) => {
+            const producto = selectedProductForWeight;
+            const precioPorKg = applyPriceList(producto.price, producto.id!);
+            // La CANTIDAD del renglon son kilos, y el unitario son $/kg: asi el
+            // recibo, el descuento de inventario y el informe de margen hablan
+            // todos de la misma unidad.
+            setOrderItems((prev) => [...prev, {
+              id: Date.now(),
+              product_id: producto.id!,
+              product: producto,
+              quantity: kilos,
+              unit_price: precioPorKg,
+              subtotal: roundWeightMoney(precioPorKg * kilos, weightRoundingMode),
+              notes: '',
+              modifiers: [],
+            } as OrderItem]);
+            toast.success(`${producto.name}: ${kilos} kg`, {
+              position: 'bottom-center',
+              autoClose: 1500,
+            });
+            setWeightInputDialogOpen(false);
+            setSelectedProductForWeight(null);
           }}
         />
       )}

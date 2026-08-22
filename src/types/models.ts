@@ -36,6 +36,9 @@ export interface Product extends BaseModel {
   category_id?: number;
   category?: Category;
   barcode?: string;
+  // Se cobra por peso: `price` es $/kg y la cantidad del renglon son kilos
+  // (fruver, carniceria, granero).
+  sold_by_weight?: boolean;
   image?: string;
   image_url?: string; // Alias for image
   stock: number;

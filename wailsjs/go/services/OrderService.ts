@@ -1,4 +1,5 @@
-import { getAll, getById, create, update, remove, generateOrderNumber, tarifaDeProducto, impuestoIncluido } from '../../../src/services/mockBackend';
+import { getAll, getById, create, update, remove, generateOrderNumber, tarifaDeProducto, impuestoIncluido, getStore } from '../../../src/services/mockBackend';
+import { roundWeightMoney } from '../../../src/utils/weightRounding';
 import { applyOrderInventory } from '../../../src/services/demoInventory';
 import { toast } from 'react-toastify';
 import { wailsComboService } from '../../../src/services/wailsComboService';
@@ -13,6 +14,24 @@ function reportStockWarnings(warnings: string[]) {
 }
 
 
+
+/**
+ * Importe de un renglon.
+ *
+ * Un producto por peso se cobra $/kg x kg, que casi siempre cae en fracciones
+ * de peso. El carrito ya lo redondea para ensenar el total, pero aqui se
+ * recalculaba en crudo y el redondeo se perdia: 0,333 kg de chuleta se
+ * guardaban como $9.956,7. En la app real el backend redondea con el modo
+ * configurado y ademas rechaza el cobro si el frontend se desvia mas de $1;
+ * aqui basta con redondear igual que el carrito.
+ */
+function importeDeRenglon(productId: number, unitPrice: number, qty: number): number {
+  const bruto = unitPrice * qty;
+  const producto = getById<any>('products', productId);
+  if (producto?.sold_by_weight !== true) return bruto;
+  const modo = getStore<any>('restaurant_config', {})?.weight_rounding_mode;
+  return roundWeightMoney(bruto, modo);
+}
 
 // Estados en los que un pedido sigue reteniendo la mesa (espeja
 // `estadosQueOcupanLaMesa` de app/services/order_service.go).
@@ -85,7 +104,7 @@ export async function CreateOrder(order: any) {
   const items = crudos.map((item: any, idx: number) => {
     const unitPrice = item.unit_price || item.price || 0;
     const qty = item.quantity || 1;
-    const subtotal = unitPrice * qty;
+    const subtotal = importeDeRenglon(item.product_id, unitPrice, qty);
     // IVA incluido en el precio — Colombia: el precio de carta ya lo lleva
     // dentro, asi que se extrae, no se suma.
     const tax = impuestoIncluido(subtotal, tarifaDeProducto(item.product_id));
@@ -182,7 +201,7 @@ export async function UpdateOrder(order: any) {
   const items = crudos.map((item: any, idx: number) => {
     const unitPrice = item.unit_price || item.price || 0;
     const qty = item.quantity || 1;
-    const subtotal = unitPrice * qty;
+    const subtotal = importeDeRenglon(item.product_id, unitPrice, qty);
     const tax = impuestoIncluido(subtotal, tarifaDeProducto(item.product_id));
     return {
       id: item.id || Date.now() + idx,
