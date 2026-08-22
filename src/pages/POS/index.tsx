@@ -61,6 +61,8 @@ import ModifierDialog from '../../components/pos/ModifierDialog';
 import PriceInputDialog from '../../components/pos/PriceInputDialog';
 import WeightInputDialog from '../../components/pos/WeightInputDialog';
 import { roundWeightMoney } from '../../utils/weightRounding';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
+import { useDemoFeature } from '../../hooks/useDemoFeature';
 import TableSelector from '../../components/pos/TableSelector';
 import OrderList from '../../components/pos/OrderList';
 import DeliveryInfoDialog, { DeliveryInfo } from '../../components/pos/DeliveryInfoDialog';
@@ -97,6 +99,8 @@ const POS: React.FC = () => {
   const [combos, setCombos] = useState<Combo[]>([]);
   const [showCombosTab, setShowCombosTab] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  // El lector va con el plan, igual que en la app real va con la licencia.
+  const puedeEscanear = useDemoFeature('barcode_scanner');
   const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItem[]>(() => {
     // Restaura el carrito al recargar la página para que el cajero no pierda
@@ -652,9 +656,15 @@ const POS: React.FC = () => {
     }
 
     if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const exacto = searchQuery.trim();
       filtered = filtered.filter(product =>
-        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.description?.toLowerCase().includes(searchQuery.toLowerCase())
+        product.name.toLowerCase().includes(q) ||
+        product.description?.toLowerCase().includes(q) ||
+        // Igualdad exacta para los codigos: un "1" de codigo interno no puede
+        // sacar todos los productos que llevan un 1 en el nombre.
+        (product as any).internal_code === exacto ||
+        product.barcode === exacto
       );
     }
 
@@ -747,6 +757,56 @@ const POS: React.FC = () => {
       autoClose: 1000,
     });
   }, [cashRegisterId, orderItems]);
+
+  /** Mete al carrito un renglon pesado ya resuelto (kilos + $/kg). */
+  const agregarRenglonPesado = useCallback((producto: Product, kilos: number) => {
+    const precioPorKg = applyPriceList(producto.price, producto.id!);
+    setOrderItems((prev) => [...prev, {
+      id: Date.now(),
+      product_id: producto.id!,
+      product: producto,
+      quantity: kilos,
+      unit_price: precioPorKg,
+      subtotal: roundWeightMoney(precioPorKg * kilos, weightRoundingMode),
+      notes: '',
+      modifiers: [],
+    } as OrderItem]);
+    toast.success(`${producto.name}: ${kilos} kg`, {
+      position: 'bottom-center',
+      autoClose: 1500,
+    });
+  }, [applyPriceList, weightRoundingMode]);
+
+  /**
+   * Lector de codigo de barras (HID, se comporta como teclado). El codigo se
+   * resuelve a producto y entra directo a la orden: una etiqueta de peso
+   * impresa en el local trae sus kilos dentro, y un codigo normal pasa por el
+   * camino de siempre (que ya sabe de modificadores y precio variable).
+   */
+  const alEscanear = useCallback(async (codigo: string) => {
+    if (!cashRegisterId) {
+      toast.error('Debe abrir la caja antes de vender');
+      return;
+    }
+    try {
+      const res = await wailsProductService.resolveScannedCode(codigo);
+      if (res.weighted && res.weightKg > 0) {
+        agregarRenglonPesado(res.product, res.weightKg);
+      } else {
+        const veces = Math.max(1, Math.round(res.quantity || 1));
+        for (let i = 0; i < veces; i++) addProductToOrder(res.product);
+      }
+    } catch {
+      toast.warning(`Código no encontrado: ${codigo}`, { position: 'bottom-center', autoClose: 1500 });
+    }
+  }, [cashRegisterId, addProductToOrder, agregarRenglonPesado]);
+
+  // Apagado mientras el dialogo de pago esta abierto: un escaneo perdido a
+  // mitad del cobro cambiaria la orden por debajo del pago.
+  useBarcodeScanner({
+    onScan: alEscanear,
+    enabled: puedeEscanear && !paymentDialogOpen,
+  });
 
   const addComboToOrder = useCallback((combo: Combo) => {
     if (!cashRegisterId) {

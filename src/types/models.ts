@@ -36,6 +36,8 @@ export interface Product extends BaseModel {
   category_id?: number;
   category?: Category;
   barcode?: string;
+  // Codigo corto del propio negocio ("la guayaba es el 1"): se teclea y basta.
+  internal_code?: string;
   // Se cobra por peso: `price` es $/kg y la cantidad del renglon son kilos
   // (fruver, carniceria, granero).
   sold_by_weight?: boolean;

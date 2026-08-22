@@ -56,6 +56,7 @@ export const DEMO_PLANS: DemoPlan[] = [
       'credit_notes',
       'invoice_limits',
       'sold_by_weight',
+      'barcode_scanner',
     ],
     hasDian: true,
     highlights: [
@@ -88,6 +89,7 @@ export const DEMO_PLANS: DemoPlan[] = [
       'ingredients',
       'reports_pwa',
       'sold_by_weight',
+      'barcode_scanner',
     ],
     hasDian: true,
     highlights: [
@@ -126,6 +128,7 @@ export const DEMO_PLANS: DemoPlan[] = [
       'multi_branch',
       'tunneling',
       'sold_by_weight',
+      'barcode_scanner',
     ],
     hasDian: true,
     highlights: [

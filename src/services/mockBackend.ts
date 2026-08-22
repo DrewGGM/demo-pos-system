@@ -56,28 +56,35 @@ const SEED_MODIFIER_GROUPS = [
   ]},
 ]
 
+// Codigos del catalogo:
+//  - `internal_code` es el codigo CORTO del negocio ("la Bandeja es la 3"): se
+//    teclea en el buscador y basta. No es de GS1, no lleva digito de control.
+//  - `barcode` de los envasados son EAN-13 de verdad, con prefijo 770
+//    (Colombia) y su digito de control correcto.
+//  - `barcode` de los productos por peso es el PLU de la balanza (5 digitos):
+//    es lo que va incrustado en la etiqueta de peso que imprime el local.
 const SEED_PRODUCTS = [
-  { id: 1, name: 'Empanadas (3 unidades)', price: 12000, cost: 5500, category_id: 1, stock: 50, min_stock: 10, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Empanadas de carne con ají', image: imgEmpanadas, modifiers: [] },
-  { id: 2, name: 'Patacones con Hogao', price: 15000, cost: 6800, category_id: 1, stock: 30, min_stock: 8, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Patacones fritos con hogao casero', image: imgPatacones, modifiers: [] },
-  { id: 3, name: 'Bandeja Paisa', price: 32000, cost: 14500, category_id: 2, stock: 25, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Arroz, frijoles, carne molida, chicharrón, huevo, plátano, arepa, aguacate', image: imgBandejaPaisa, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
-  { id: 4, name: 'Lomo de Res a la Parrilla', price: 38000, cost: 18500, category_id: 2, stock: 20, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '350g de lomo con papas y ensalada', image: imgLomoRes, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
-  { id: 5, name: 'Pollo a la Plancha', price: 28000, cost: 12000, category_id: 2, stock: 30, min_stock: 6, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Pechuga a la plancha con arroz y ensalada', image: imgPolloPlancha, modifiers: [SEED_MODIFIER_GROUPS[1]] },
-  { id: 6, name: 'Cazuela de Mariscos', price: 42000, cost: 21000, category_id: 2, stock: 3, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Arroz de coco con cazuela', image: imgCazuelaMariscos, modifiers: [] },
-  { id: 7, name: 'Hamburguesa Clásica', price: 22000, cost: 9500, category_id: 2, stock: 40, min_stock: 8, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Carne 200g, lechuga, tomate, cebolla', image: imgHamburguesa, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
-  { id: 8, name: 'Limonada Natural', price: 6000, cost: 1800, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Limonada fresca natural', image: imgLimonada, modifiers: [SEED_MODIFIER_GROUPS[2]] },
-  { id: 9, name: 'Jugo de Mango', price: 7000, cost: 2200, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Jugo natural de mango', image: imgJugoMango, modifiers: [SEED_MODIFIER_GROUPS[2]] },
-  { id: 10, name: 'Coca-Cola', price: 5000, cost: 2300, category_id: 3, stock: 80, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgCocaCola, modifiers: [SEED_MODIFIER_GROUPS[2]] },
-  { id: 11, name: 'Cerveza Club Colombia', price: 8000, cost: 3500, category_id: 3, stock: 60, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgCerveza, modifiers: [] },
-  { id: 12, name: 'Agua Mineral', price: 3500, cost: 1200, category_id: 3, stock: 100, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgAguaMineral, modifiers: [] },
-  { id: 13, name: 'Tres Leches', price: 12000, cost: 4500, category_id: 4, stock: 20, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Pastel tres leches tradicional', image: imgTresLeches, modifiers: [] },
-  { id: 14, name: 'Brownie con Helado', price: 14000, cost: 5800, category_id: 4, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Brownie caliente con helado de vainilla', image: imgBrownieHelado, modifiers: [] },
-  { id: 15, name: 'Arroz Extra', price: 4000, cost: 800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Porción extra de arroz blanco', image: imgArroz, modifiers: [] },
-  { id: 16, name: 'Ensalada Extra', price: 5000, cost: 1800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Ensalada fresca del día', image: imgEnsalada, modifiers: [] },
+  { id: 1, name: 'Empanadas (3 unidades)', price: 12000, cost: 5500, category_id: 1, stock: 50, min_stock: 10, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '1', tax_type_id: 1, description: 'Empanadas de carne con ají', image: imgEmpanadas, modifiers: [] },
+  { id: 2, name: 'Patacones con Hogao', price: 15000, cost: 6800, category_id: 1, stock: 30, min_stock: 8, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '2', tax_type_id: 1, description: 'Patacones fritos con hogao casero', image: imgPatacones, modifiers: [] },
+  { id: 3, name: 'Bandeja Paisa', price: 32000, cost: 14500, category_id: 2, stock: 25, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '3', tax_type_id: 1, description: 'Arroz, frijoles, carne molida, chicharrón, huevo, plátano, arepa, aguacate', image: imgBandejaPaisa, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
+  { id: 4, name: 'Lomo de Res a la Parrilla', price: 38000, cost: 18500, category_id: 2, stock: 20, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '4', tax_type_id: 1, description: '350g de lomo con papas y ensalada', image: imgLomoRes, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
+  { id: 5, name: 'Pollo a la Plancha', price: 28000, cost: 12000, category_id: 2, stock: 30, min_stock: 6, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '5', tax_type_id: 1, description: 'Pechuga a la plancha con arroz y ensalada', image: imgPolloPlancha, modifiers: [SEED_MODIFIER_GROUPS[1]] },
+  { id: 6, name: 'Cazuela de Mariscos', price: 42000, cost: 21000, category_id: 2, stock: 3, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '6', tax_type_id: 1, description: 'Arroz de coco con cazuela', image: imgCazuelaMariscos, modifiers: [] },
+  { id: 7, name: 'Hamburguesa Clásica', price: 22000, cost: 9500, category_id: 2, stock: 40, min_stock: 8, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '7', tax_type_id: 1, description: 'Carne 200g, lechuga, tomate, cebolla', image: imgHamburguesa, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
+  { id: 8, name: 'Limonada Natural', price: 6000, cost: 1800, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '8', tax_type_id: 1, description: 'Limonada fresca natural', image: imgLimonada, modifiers: [SEED_MODIFIER_GROUPS[2]] },
+  { id: 9, name: 'Jugo de Mango', price: 7000, cost: 2200, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '9', tax_type_id: 1, description: 'Jugo natural de mango', image: imgJugoMango, modifiers: [SEED_MODIFIER_GROUPS[2]] },
+  { id: 10, name: 'Coca-Cola', price: 5000, cost: 2300, category_id: 3, stock: 80, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001000005', internal_code: '10', tax_type_id: 1, description: '', image: imgCocaCola, modifiers: [SEED_MODIFIER_GROUPS[2]] },
+  { id: 11, name: 'Cerveza Club Colombia', price: 8000, cost: 3500, category_id: 3, stock: 60, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001001101', internal_code: '11', tax_type_id: 1, description: '', image: imgCerveza, modifiers: [] },
+  { id: 12, name: 'Agua Mineral', price: 3500, cost: 1200, category_id: 3, stock: 100, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001002207', internal_code: '12', tax_type_id: 1, description: '', image: imgAguaMineral, modifiers: [] },
+  { id: 13, name: 'Tres Leches', price: 12000, cost: 4500, category_id: 4, stock: 20, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '13', tax_type_id: 1, description: 'Pastel tres leches tradicional', image: imgTresLeches, modifiers: [] },
+  { id: 14, name: 'Brownie con Helado', price: 14000, cost: 5800, category_id: 4, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '14', tax_type_id: 1, description: 'Brownie caliente con helado de vainilla', image: imgBrownieHelado, modifiers: [] },
+  { id: 15, name: 'Arroz Extra', price: 4000, cost: 800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '15', tax_type_id: 1, description: 'Porción extra de arroz blanco', image: imgArroz, modifiers: [] },
+  { id: 16, name: 'Ensalada Extra', price: 5000, cost: 1800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '16', tax_type_id: 1, description: 'Ensalada fresca del día', image: imgEnsalada, modifiers: [] },
   // Vendidos por peso: `price` es $/kg y la cantidad del renglon son kilos.
   // La chuleta lleva conteo (el stock esta en kg); el buffet no, porque lo que
   // se pesa es el plato servido, no una existencia contable.
-  { id: 17, name: 'Chuleta de Cerdo', price: 29900, cost: 18500, category_id: 2, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, tax_type_id: 1, description: 'Precio por kilo — se pesa en el mostrador', image: '', modifiers: [] },
-  { id: 18, name: 'Buffet por Peso', price: 34900, cost: 15000, category_id: 2, stock: 0, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, tax_type_id: 1, description: 'Sirvase y pese: se cobra por kilo', image: '', modifiers: [] }
+  { id: 17, name: 'Chuleta de Cerdo', price: 29900, cost: 18500, category_id: 2, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, barcode: '09001', internal_code: '17', tax_type_id: 1, description: 'Precio por kilo — se pesa en el mostrador', image: '', modifiers: [] },
+  { id: 18, name: 'Buffet por Peso', price: 34900, cost: 15000, category_id: 2, stock: 0, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, barcode: '09002', internal_code: '18', tax_type_id: 1, description: 'Sirvase y pese: se cobra por kilo', image: '', modifiers: [] }
 ]
 
 
@@ -345,7 +352,16 @@ export function initDemoData() {
     // siguiente F5. Una migracion no puede seguir corrigiendo un ajuste que su
     // dueno ya cambio a proposito.
     if (!localStorage.getItem(STORAGE_PREFIX + 'modules_v2')) {
-      // Los dos productos por peso llegaron despues del seed original.
+      // Los codigos (barras e interno) llegaron despues del seed original.
+    const sinCodigos = getStore<any[]>('products', [])
+    if (sinCodigos.length > 0 && sinCodigos.every((p: any) => !p.internal_code)) {
+      const porNombre = new Map(SEED_PRODUCTS.map((p: any) => [p.name, p]))
+      setStore('products', sinCodigos.map((p: any) => {
+        const seed: any = porNombre.get(p.name)
+        return seed ? { ...p, barcode: p.barcode || seed.barcode, internal_code: seed.internal_code } : p
+      }))
+    }
+    // Los dos productos por peso llegaron despues del seed original.
     const catalogo = getStore<any[]>('products', [])
     if (catalogo.length > 0 && !catalogo.some((p: any) => p.sold_by_weight)) {
       const porPeso = SEED_PRODUCTS.filter((p: any) => p.sold_by_weight)

@@ -1,5 +1,6 @@
 import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore } from './mockBackend';
 import { Product, Category, ModifierGroup, Modifier } from '../types/models';
+import { leerEtiquetaDePeso, variantesDeGTIN, gtinValido } from '../utils/barcode';
 
 class WailsProductService {
   // Products
@@ -60,6 +61,7 @@ class WailsProductService {
         // reescribe la fila entera, asi que perderlos aqui los borraba en
         // cualquier edicion, y el POS nunca veia que un producto va por peso.
         barcode: p.barcode || '',
+        internal_code: p.internal_code || '',
         sold_by_weight: p.sold_by_weight ?? false,
         track_inventory: p.track_inventory ?? true,
         is_active: p.is_active ?? true,
@@ -245,6 +247,56 @@ class WailsProductService {
       notes: reason || '',
     });
     return this.getProductById(productId);
+  }
+
+  /**
+   * Convierte un codigo escaneado O TECLEADO en una linea de pedido. Espeja
+   * `ProductService.ResolveScannedCode` del backend, en el mismo orden:
+   *
+   *  1. Etiqueta de peso impresa en el local (EAN-13 que empieza por 2): saca
+   *     el codigo del articulo y los gramos, y busca el producto por ese PLU.
+   *  2. Codigo CORTO del negocio (1-6 digitos que NO sean un GTIN valido): el
+   *     codigo interno manda sobre el de barras. Un GTIN de fabrica jamas cae
+   *     aqui, porque el negocio no numera con digito de control.
+   *  3. Codigo de barras normal, contando las variantes equivalentes
+   *     (UPC-A de 12 digitos <-> EAN-13 con el cero delante).
+   *
+   * Lanza si no encuentra nada, para que el POS pueda avisar.
+   */
+  async resolveScannedCode(code: string): Promise<{ product: Product; weightKg: number; weighted: boolean; quantity: number }> {
+    const limpio = (code || '').trim();
+    if (!limpio) throw new Error('Codigo vacio');
+
+    const activos = await this.getProducts();
+    const porCodigoDeBarras = (candidatos: string[]): Product | undefined =>
+      activos.find((p) => p.barcode && candidatos.includes(p.barcode));
+
+    // 1) Etiqueta de peso.
+    const etiqueta = leerEtiquetaDePeso(limpio);
+    if (etiqueta) {
+      const sinCeros = etiqueta.articulo.replace(/^0+/, '');
+      const producto = porCodigoDeBarras([etiqueta.articulo])
+        || (sinCeros && sinCeros !== etiqueta.articulo ? porCodigoDeBarras([sinCeros]) : undefined);
+      if (producto) {
+        return { product: producto, weightKg: etiqueta.kilos, weighted: true, quantity: 1 };
+      }
+      // El prefijo 2 solo esta RESERVADO para etiquetas internas: hay codigos
+      // legitimos que empiezan por 2. Antes de rendirse, se prueba entero.
+      const comoNormal = porCodigoDeBarras([limpio, ...variantesDeGTIN(limpio)]);
+      if (comoNormal) return { product: comoNormal, weightKg: 0, weighted: false, quantity: 1 };
+      throw new Error(`Etiqueta de peso: producto ${etiqueta.articulo} no encontrado`);
+    }
+
+    // 2) Codigo corto del negocio.
+    if (limpio.length <= 6 && !gtinValido(limpio)) {
+      const porInterno = activos.find((p) => (p as any).internal_code === limpio);
+      if (porInterno) return { product: porInterno, weightKg: 0, weighted: false, quantity: 1 };
+    }
+
+    // 3) Codigo de barras normal, con sus variantes.
+    const producto = porCodigoDeBarras([limpio, ...variantesDeGTIN(limpio)]);
+    if (!producto) throw new Error(`Codigo no encontrado: ${limpio}`);
+    return { product: producto, weightKg: 0, weighted: false, quantity: 1 };
   }
 
   async getInventorySummary(): Promise<{
