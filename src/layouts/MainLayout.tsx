@@ -640,7 +640,7 @@ const MainLayout: React.FC = () => {
           src={lyrooLogo}
           alt="Lyroo Technologies"
           sx={{ height: 36, opacity: 0.9, cursor: 'pointer' }}
-          onClick={() => window.open('https://lyroo.com.co', '_blank')}
+          onClick={() => window.open('https://lyroo.com.co', '_blank', 'noopener,noreferrer')}
         />
       </Box>
     </div>

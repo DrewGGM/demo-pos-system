@@ -1,0 +1,18 @@
+# Cabeceras de seguridad para el hosting estatico (Cloudflare Pages).
+#
+# La demo no tiene backend, pero se publica en un dominio propio y guarda en
+# localStorage lo que el visitante teclee — incluidas las claves de las
+# integraciones si decide probarlas. Sin estas cabeceras la pagina se puede
+# embeber en un iframe ajeno (clickjacking sobre el POS) y cualquier script
+# inyectado tendria via libre para sacar ese storage a otro dominio.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# Los assets con hash en el nombre son inmutables.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -507,6 +507,9 @@ export interface ProductIngredient extends BaseModel {
   ingredient_id: number;
   ingredient?: Ingredient;
   quantity: number; // Amount consumed per product sale
+  // Unidad de la receta ("kg", "unidades"...). El editor la guarda y la vuelve
+  // a leer; sin declararla el servicio de ingredientes no compilaba.
+  unit?: string;
 }
 
 export interface IngredientMovement extends BaseModel {

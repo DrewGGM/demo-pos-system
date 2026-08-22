@@ -342,7 +342,9 @@ const NetworkSettings: React.FC = () => {
   };
 
   const openInBrowser = (url: string) => {
-    window.open(url, '_blank');
+    // Sin `noopener` la pestana abierta hereda `window.opener` y puede
+    // reescribir la de la demo (reverse tabnabbing).
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (

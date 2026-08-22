@@ -331,14 +331,23 @@ export function initDemoData() {
         return seed ? { ...p, min_stock: seed.min_stock, cost: p.cost ?? seed.cost } : p
       }))
     }
-    const cfg = getStore<any>('restaurant_config', null)
-    if (cfg && (cfg.enable_ingredients_module === false || cfg.enable_combos_module === false || cfg.enable_accounting_module === false)) {
-      setStore('restaurant_config', {
-        ...cfg,
-        enable_ingredients_module: true,
-        enable_combos_module: true,
-        enable_accounting_module: true,
-      })
+    // Encender los tres modulos nuevos UNA sola vez.
+    //
+    // Sin la marca, cada arranque volvia a ponerlos en true y pisaba la
+    // decision del usuario: apagar "Ingredientes" en Ajustes duraba hasta el
+    // siguiente F5. Una migracion no puede seguir corrigiendo un ajuste que su
+    // dueno ya cambio a proposito.
+    if (!localStorage.getItem(STORAGE_PREFIX + 'modules_v2')) {
+      const cfg = getStore<any>('restaurant_config', null)
+      if (cfg) {
+        setStore('restaurant_config', {
+          ...cfg,
+          enable_ingredients_module: true,
+          enable_combos_module: true,
+          enable_accounting_module: true,
+        })
+      }
+      localStorage.setItem(STORAGE_PREFIX + 'modules_v2', 'true')
     }
     return
   }
@@ -385,6 +394,7 @@ export function initDemoData() {
   setStore('inventory_movements', [])
   setStore('ingredient_movements', [])
   initGridLayouts()
+  localStorage.setItem(STORAGE_PREFIX + 'modules_v2', 'true')
   localStorage.setItem(STORAGE_PREFIX + 'initialized', 'true')
 }
 
@@ -439,7 +449,10 @@ export function create<T extends { id?: number }>(collection: string, item: T): 
   return newItem
 }
 
-export function update<T extends { id?: number }>(collection: string, id: number, updates: Partial<T>): T {
+// `updates` va como Record y no como Partial<T>: al inferir T desde el propio
+// parche, TypeScript se quedaba con `{ id?: number }` y rechazaba cualquier
+// campo real ("'status' does not exist in type Partial<{id?: number}>").
+export function update<T extends { id?: number }>(collection: string, id: number, updates: Record<string, any>): T {
   const items = getAll<T>(collection)
   const idx = items.findIndex(item => item.id === id)
   if (idx === -1) throw new Error('Not found')

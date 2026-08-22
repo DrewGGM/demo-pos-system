@@ -3,15 +3,28 @@
 // anterior los tenía con otros nombres y la validación nunca pasaba.
 import { getStore, setStore } from './mockBackend';
 
+// Los tipos tienen que cubrir TODO lo que la pantalla lee y escribe. El
+// subconjunto anterior dejaba 40 errores de tipo en RappiSettings: cada
+// `config.webhook_port`, `status.store_count` o `resp.expires_at` era un campo
+// que TypeScript no conocia, asi que `tsc` no podia avisar de nada real.
 export type RappiConfig = {
   id?: number;
   enabled: boolean;
+  is_enabled?: boolean; // alias que usa la pantalla
   client_id?: string;
   client_secret?: string;
   store_ids?: string;
   store_id?: string; // alias legacy
   api_key?: string;
   webhook_url?: string;
+  webhook_base_url?: string;
+  webhook_port?: number;
+  webhook_secret?: string;
+  use_webhooks?: boolean;
+  auto_accept_orders?: boolean;
+  auto_sync_menu?: boolean;
+  sync_menu_on_startup?: boolean;
+  default_cooking_time?: number;
   environment?: 'test' | 'production';
 };
 
@@ -32,6 +45,8 @@ const DEFAULTS: RappiConfig = {
 export type TestConnectionResponse = {
   success: boolean;
   message: string;
+  error?: string;
+  expires_at?: string;
 };
 
 export type ConnectionStatus = {
@@ -39,6 +54,16 @@ export type ConnectionStatus = {
   last_ping: string;
   orders_received: number;
   orders_processed: number;
+  is_configured?: boolean;
+  is_enabled?: boolean;
+  has_valid_token?: boolean;
+  environment?: string;
+  store_count?: number;
+  total_orders_received?: number;
+  total_orders_accepted?: number;
+  last_connection_test?: string;
+  last_menu_sync?: string;
+  last_menu_sync_status?: string;
 };
 
 const CONFIG_KEY = 'rappi_config';

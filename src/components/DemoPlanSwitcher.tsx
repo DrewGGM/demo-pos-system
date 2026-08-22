@@ -233,7 +233,7 @@ const DemoPlanSwitcher: React.FC = () => {
             <Typography
               variant="caption"
               sx={{ display: 'block', mt: 1, color: LYROO_PRIMARY, cursor: 'pointer', fontWeight: 600 }}
-              onClick={() => window.open('https://lyroo.com.co/#precios', '_blank')}
+              onClick={() => window.open('https://lyroo.com.co/#precios', '_blank', 'noopener,noreferrer')}
             >
               ¿Necesitas un plan a la medida? Ver pack Custom →
             </Typography>

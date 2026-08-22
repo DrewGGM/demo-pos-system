@@ -20,7 +20,8 @@ export type GoogleSheetsConfig = {
   private_key?: string;
   auto_sync?: boolean;
   sync_on_payment?: boolean;
-  sync_mode?: 'manual' | 'auto' | 'daily';
+  // 'interval' tambien es una opcion valida del selector de la pantalla.
+  sync_mode?: 'manual' | 'auto' | 'daily' | 'interval';
   sync_time?: string;
   include_sales?: boolean;
   include_orders?: boolean;
@@ -69,7 +70,8 @@ export class GoogleSheetsConfigClass implements GoogleSheetsConfig {
   private_key?: string;
   auto_sync?: boolean;
   sync_on_payment?: boolean;
-  sync_mode?: 'manual' | 'auto' | 'daily';
+  // 'interval' tambien es una opcion valida del selector de la pantalla.
+  sync_mode?: 'manual' | 'auto' | 'daily' | 'interval';
   sync_time?: string;
   include_sales?: boolean;
   include_orders?: boolean;
@@ -91,13 +93,21 @@ export class GoogleSheetsConfigClass implements GoogleSheetsConfig {
 }
 
 export type FullSyncResult = {
-  success: boolean;
-  days_synced: number;
+  // `success` y `days_synced` son opcionales porque la pantalla tambien
+  // construye este objeto a mano en el camino de error, donde solo tiene
+  // el rango y el mensaje.
+  success?: boolean;
+  days_synced?: number;
   synced_days?: number;
   total_days?: number;
   status?: 'success' | 'error' | string;
   message?: string;
   errors: string[];
+  // La pantalla del resumen pinta el rango sincronizado y los dias que
+  // fallaron; sin declararlos, cada acceso era un error de tipo.
+  failed_days?: number;
+  start_date?: string;
+  end_date?: string;
 };
 
 const CONFIG_KEY = 'google_sheets_config';

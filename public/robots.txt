@@ -1,0 +1,5 @@
+# Demo publica de LyrooPOS. Se puede indexar la portada; el resto son rutas
+# de una SPA que no aportan nada a un buscador.
+User-agent: *
+Allow: /$
+Disallow: /
