@@ -1,4 +1,4 @@
-import { getAll, getById, create, update, remove, generateOrderNumber } from '../../../src/services/mockBackend';
+import { getAll, getById, create, update, remove, generateOrderNumber, tarifaDeProducto, impuestoIncluido } from '../../../src/services/mockBackend';
 import { applyOrderInventory } from '../../../src/services/demoInventory';
 import { toast } from 'react-toastify';
 import { wailsComboService } from '../../../src/services/wailsComboService';
@@ -12,14 +12,6 @@ function reportStockWarnings(warnings: string[]) {
   }
 }
 
-// Tax rate por producto. tax_type_id=1 → IVA general 19%; otros → 0.
-// El backend real lee de tax_types; aquí mantenemos un mapa fijo simple.
-function taxRateForProduct(productId: number): number {
-  const p = getById<any>('products', productId);
-  if (!p) return 0;
-  if (typeof p.tax_rate === 'number') return p.tax_rate;
-  return p.tax_type_id === 1 ? 0.19 : 0;
-}
 
 
 // Estados en los que un pedido sigue reteniendo la mesa (espeja
@@ -94,10 +86,9 @@ export async function CreateOrder(order: any) {
     const unitPrice = item.unit_price || item.price || 0;
     const qty = item.quantity || 1;
     const subtotal = unitPrice * qty;
-    const rate = taxRateForProduct(item.product_id);
-    // IVA incluido en el precio — Colombia: precio mostrado = IVA in.
-    // tax extraído de subtotal usando rate/(1+rate).
-    const tax = rate > 0 ? subtotal - subtotal / (1 + rate) : 0;
+    // IVA incluido en el precio — Colombia: el precio de carta ya lo lleva
+    // dentro, asi que se extrae, no se suma.
+    const tax = impuestoIncluido(subtotal, tarifaDeProducto(item.product_id));
     return {
       id: Date.now() + idx,
       product_id: item.product_id,
@@ -192,8 +183,7 @@ export async function UpdateOrder(order: any) {
     const unitPrice = item.unit_price || item.price || 0;
     const qty = item.quantity || 1;
     const subtotal = unitPrice * qty;
-    const rate = taxRateForProduct(item.product_id);
-    const tax = rate > 0 ? subtotal - subtotal / (1 + rate) : 0;
+    const tax = impuestoIncluido(subtotal, tarifaDeProducto(item.product_id));
     return {
       id: item.id || Date.now() + idx,
       product_id: item.product_id,

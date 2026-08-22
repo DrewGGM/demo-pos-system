@@ -433,6 +433,59 @@ function initGridLayouts() {
   }))
 }
 
+// Catalogo de tributos DIAN que ofrece la demo. `rate` va en porcentaje.
+// Es la fuente unica: lo leen el selector "Tipo de IVA" del producto y el
+// calculo del impuesto de cada renglon, para que no puedan discrepar.
+export const TAX_TYPES = [
+  { id: 1, name: 'IVA 19%', rate: 19 },
+  { id: 6, name: 'IVA 5%', rate: 5 },
+  { id: 5, name: 'IVA 0%', rate: 0 },
+  { id: 0, name: 'Sin impuesto', rate: 0 },
+]
+
+/** Responsabilidad DIAN "No responsable de IVA" (R-99-PN). */
+export const LIABILITY_NO_RESPONSABLE_IVA = 117
+
+/**
+ * Tarifa efectiva de un producto, en tanto por uno.
+ *
+ * Antes esto era `tax_type_id === 1 ? 0.19 : 0` metido en el shim de pedidos.
+ * Dos consecuencias:
+ *
+ *  - Un producto marcado "IVA 5%" en su propio formulario tributaba 0. El
+ *    selector existia y no servia para nada.
+ *  - El negocio del seed es "No responsable de IVA" (117): el POS ya lo dice
+ *    en pantalla y no muestra renglon de impuesto, pero la venta se guardaba
+ *    con `tax: 558.82`. Esa cifra alimenta el informe de cierre DIAN, el
+ *    arqueo, Reportes y Contabilidad, o sea que la demo declaraba IVA
+ *    recaudado por alguien que declara no recaudarlo.
+ */
+export function tarifaDeProducto(productId: number): number {
+  const config = getStore<any>('restaurant_config', {})
+  if (config?.type_liability_id === LIABILITY_NO_RESPONSABLE_IVA) return 0
+
+  const producto = getById<any>('products', productId)
+  if (!producto) return 0
+
+  // Override explicito en el producto (el formulario lo guarda en tanto por uno).
+  if (typeof producto.tax_rate === 'number' && producto.tax_rate > 0) {
+    return producto.tax_rate > 1 ? producto.tax_rate / 100 : producto.tax_rate
+  }
+
+  const tipo = TAX_TYPES.find(t => t.id === producto.tax_type_id)
+  return tipo ? tipo.rate / 100 : 0
+}
+
+/**
+ * Impuesto contenido en un importe con IVA incluido (Colombia: el precio de
+ * carta ya lo lleva dentro). Redondeado a pesos: el peso no tiene centavos y
+ * un `558.8235294117644` en un informe no lo firma nadie.
+ */
+export function impuestoIncluido(importe: number, tarifa: number): number {
+  if (!(tarifa > 0)) return 0
+  return Math.round(importe - importe / (1 + tarifa))
+}
+
 export function getAll<T>(collection: string): T[] {
   return getStore<T[]>(collection, [])
 }

@@ -471,19 +471,34 @@ const CashRegister: React.FC = () => {
     return `$${amount.toLocaleString('es-CO')}`;
   };
 
+  /**
+   * Interpreta un "yyyy-MM-dd" como un dia LOCAL, no como medianoche UTC.
+   *
+   * `new Date('2026-08-22')` es medianoche UTC; al pintarlo con `format`, que
+   * usa la zona del equipo, en Colombia (UTC-5) sale 21/08/2026. El panel
+   * anunciaba "Periodo seleccionado: el dia de ayer" para el reporte de hoy, y
+   * los rangos semanal y personalizado se calculaban desde esa fecha corrida,
+   * asi que cerca del limite caian en la semana equivocada.
+   */
+  const diaLocal = (iso: string): Date => {
+    const [anio, mes, dia] = (iso || '').split('-').map(Number);
+    if (!anio || !mes || !dia) return new Date(iso);
+    return new Date(anio, mes - 1, dia);
+  };
+
   // Helper function to get date range description
   const getDateRangeDescription = (): string => {
     switch (dianReportPeriod) {
       case 'daily':
-        return format(new Date(dianReportDate), 'dd/MM/yyyy');
+        return format(diaLocal(dianReportDate), 'dd/MM/yyyy');
       case 'weekly': {
-        const date = new Date(dianReportDate);
+        const date = diaLocal(dianReportDate);
         const weekStart = startOfWeek(date, { weekStartsOn: 1 }); // Monday
         const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
         return `${format(weekStart, 'dd/MM/yyyy')} - ${format(weekEnd, 'dd/MM/yyyy')}`;
       }
       case 'monthly': {
-        const date = new Date(`${selectedMonth}-01`);
+        const date = diaLocal(`${selectedMonth}-01`);
         const monthName = format(date, 'MMMM yyyy', { locale: es });
         // Capitalize first letter
         return monthName.charAt(0).toUpperCase() + monthName.slice(1);
@@ -491,7 +506,7 @@ const CashRegister: React.FC = () => {
       case 'yearly':
         return selectedYear;
       case 'custom':
-        return `${format(new Date(customStartDate), 'dd/MM/yyyy')} - ${format(new Date(customEndDate), 'dd/MM/yyyy')}`;
+        return `${format(diaLocal(customStartDate), 'dd/MM/yyyy')} - ${format(diaLocal(customEndDate), 'dd/MM/yyyy')}`;
       default:
         return '';
     }
