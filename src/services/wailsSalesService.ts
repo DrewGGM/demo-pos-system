@@ -1,5 +1,6 @@
 import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore } from './mockBackend';
 import { Sale, Customer, PaymentMethod, ProcessSaleData } from '../types/models';
+import { liberarMesaSiQuedaVacia } from '../../wailsjs/go/services/OrderService';
 
 // DIAN Closing Report Types
 export interface CategorySalesDetail {
@@ -135,6 +136,11 @@ class WailsSalesService {
           requires_voucher: method.requires_voucher || false,
           is_active: method.is_active ?? true,
           display_order: method.display_order || 0,
+          // Sin estas dos banderas el arqueo trataba CUALQUIER cobro como
+          // efectivo (`undefined !== false`), asi que una venta con datafono
+          // inflaba el efectivo esperado y abria un sobrante por su importe.
+          affects_cash_register: method.affects_cash_register === true,
+          show_in_cash_summary: method.show_in_cash_summary !== false,
         } : undefined,
         amount: pm.amount || 0,
         reference: pm.reference || '',
@@ -207,11 +213,11 @@ class WailsSalesService {
     // Mark order as paid
     update<any>('orders', order.id, { status: 'paid' });
 
-    // Free the table if order had one
+    // Liberar la mesa solo si a esa mesa no le queda ningun pedido vivo.
+    // Cobrar una de dos comandas de la misma mesa no puede dejarla libre
+    // mientras la otra sigue en la cocina.
     if (order.table_id) {
-      try {
-        update<any>('tables', order.table_id, { status: 'available' });
-      } catch (_) { /* ignore */ }
+      liberarMesaSiQuedaVacia(order.table_id, order.id);
     }
 
     return this._mapSale(created);

@@ -57,22 +57,144 @@ const SEED_MODIFIER_GROUPS = [
 ]
 
 const SEED_PRODUCTS = [
-  { id: 1, name: 'Empanadas (3 unidades)', price: 12000, cost: 5500, category_id: 1, stock: 50, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Empanadas de carne con ají', image: imgEmpanadas, modifiers: [] },
-  { id: 2, name: 'Patacones con Hogao', price: 15000, cost: 6800, category_id: 1, stock: 30, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Patacones fritos con hogao casero', image: imgPatacones, modifiers: [] },
-  { id: 3, name: 'Bandeja Paisa', price: 32000, cost: 14500, category_id: 2, stock: 25, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Arroz, frijoles, carne molida, chicharrón, huevo, plátano, arepa, aguacate', image: imgBandejaPaisa, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
-  { id: 4, name: 'Lomo de Res a la Parrilla', price: 38000, cost: 18500, category_id: 2, stock: 20, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '350g de lomo con papas y ensalada', image: imgLomoRes, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
-  { id: 5, name: 'Pollo a la Plancha', price: 28000, cost: 12000, category_id: 2, stock: 30, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Pechuga a la plancha con arroz y ensalada', image: imgPolloPlancha, modifiers: [SEED_MODIFIER_GROUPS[1]] },
-  { id: 6, name: 'Cazuela de Mariscos', price: 42000, cost: 21000, category_id: 2, stock: 15, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Arroz de coco con cazuela', image: imgCazuelaMariscos, modifiers: [] },
-  { id: 7, name: 'Hamburguesa Clásica', price: 22000, cost: 9500, category_id: 2, stock: 40, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Carne 200g, lechuga, tomate, cebolla', image: imgHamburguesa, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
-  { id: 8, name: 'Limonada Natural', price: 6000, cost: 1800, category_id: 3, stock: 100, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Limonada fresca natural', image: imgLimonada, modifiers: [SEED_MODIFIER_GROUPS[2]] },
-  { id: 9, name: 'Jugo de Mango', price: 7000, cost: 2200, category_id: 3, stock: 100, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Jugo natural de mango', image: imgJugoMango, modifiers: [SEED_MODIFIER_GROUPS[2]] },
-  { id: 10, name: 'Coca-Cola', price: 5000, cost: 2300, category_id: 3, stock: 80, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgCocaCola, modifiers: [SEED_MODIFIER_GROUPS[2]] },
-  { id: 11, name: 'Cerveza Club Colombia', price: 8000, cost: 3500, category_id: 3, stock: 60, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgCerveza, modifiers: [] },
-  { id: 12, name: 'Agua Mineral', price: 3500, cost: 1200, category_id: 3, stock: 100, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgAguaMineral, modifiers: [] },
-  { id: 13, name: 'Tres Leches', price: 12000, cost: 4500, category_id: 4, stock: 20, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Pastel tres leches tradicional', image: imgTresLeches, modifiers: [] },
-  { id: 14, name: 'Brownie con Helado', price: 14000, cost: 5800, category_id: 4, stock: 15, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Brownie caliente con helado de vainilla', image: imgBrownieHelado, modifiers: [] },
-  { id: 15, name: 'Arroz Extra', price: 4000, cost: 800, category_id: 5, stock: 100, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Porción extra de arroz blanco', image: imgArroz, modifiers: [] },
-  { id: 16, name: 'Ensalada Extra', price: 5000, cost: 1800, category_id: 5, stock: 100, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Ensalada fresca del día', image: imgEnsalada, modifiers: [] },
+  { id: 1, name: 'Empanadas (3 unidades)', price: 12000, cost: 5500, category_id: 1, stock: 50, min_stock: 10, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Empanadas de carne con ají', image: imgEmpanadas, modifiers: [] },
+  { id: 2, name: 'Patacones con Hogao', price: 15000, cost: 6800, category_id: 1, stock: 30, min_stock: 8, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Patacones fritos con hogao casero', image: imgPatacones, modifiers: [] },
+  { id: 3, name: 'Bandeja Paisa', price: 32000, cost: 14500, category_id: 2, stock: 25, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Arroz, frijoles, carne molida, chicharrón, huevo, plátano, arepa, aguacate', image: imgBandejaPaisa, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
+  { id: 4, name: 'Lomo de Res a la Parrilla', price: 38000, cost: 18500, category_id: 2, stock: 20, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '350g de lomo con papas y ensalada', image: imgLomoRes, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
+  { id: 5, name: 'Pollo a la Plancha', price: 28000, cost: 12000, category_id: 2, stock: 30, min_stock: 6, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Pechuga a la plancha con arroz y ensalada', image: imgPolloPlancha, modifiers: [SEED_MODIFIER_GROUPS[1]] },
+  { id: 6, name: 'Cazuela de Mariscos', price: 42000, cost: 21000, category_id: 2, stock: 3, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Arroz de coco con cazuela', image: imgCazuelaMariscos, modifiers: [] },
+  { id: 7, name: 'Hamburguesa Clásica', price: 22000, cost: 9500, category_id: 2, stock: 40, min_stock: 8, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Carne 200g, lechuga, tomate, cebolla', image: imgHamburguesa, modifiers: [SEED_MODIFIER_GROUPS[0], SEED_MODIFIER_GROUPS[1]] },
+  { id: 8, name: 'Limonada Natural', price: 6000, cost: 1800, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Limonada fresca natural', image: imgLimonada, modifiers: [SEED_MODIFIER_GROUPS[2]] },
+  { id: 9, name: 'Jugo de Mango', price: 7000, cost: 2200, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Jugo natural de mango', image: imgJugoMango, modifiers: [SEED_MODIFIER_GROUPS[2]] },
+  { id: 10, name: 'Coca-Cola', price: 5000, cost: 2300, category_id: 3, stock: 80, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgCocaCola, modifiers: [SEED_MODIFIER_GROUPS[2]] },
+  { id: 11, name: 'Cerveza Club Colombia', price: 8000, cost: 3500, category_id: 3, stock: 60, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgCerveza, modifiers: [] },
+  { id: 12, name: 'Agua Mineral', price: 3500, cost: 1200, category_id: 3, stock: 100, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: '', image: imgAguaMineral, modifiers: [] },
+  { id: 13, name: 'Tres Leches', price: 12000, cost: 4500, category_id: 4, stock: 20, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Pastel tres leches tradicional', image: imgTresLeches, modifiers: [] },
+  { id: 14, name: 'Brownie con Helado', price: 14000, cost: 5800, category_id: 4, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, tax_type_id: 1, description: 'Brownie caliente con helado de vainilla', image: imgBrownieHelado, modifiers: [] },
+  { id: 15, name: 'Arroz Extra', price: 4000, cost: 800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Porción extra de arroz blanco', image: imgArroz, modifiers: [] },
+  { id: 16, name: 'Ensalada Extra', price: 5000, cost: 1800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, tax_type_id: 1, description: 'Ensalada fresca del día', image: imgEnsalada, modifiers: [] },
+]
+
+
+// Insumos de una cocina colombiana real. `cost` es el costo por unidad de
+// medida (kg / litro / unidad) y alimenta la valorizacion del inventario.
+// El queso mozzarella arranca por debajo del minimo a proposito, para que la
+// demo muestre el estado "Stock Bajo" sin que nadie tenga que provocarlo.
+const SEED_INGREDIENTS = [
+  { id: 1, name: 'Carne de res molida', unit: 'kg', stock: 12, min_stock: 3, cost: 22000, is_active: true },
+  { id: 2, name: 'Chicharron', unit: 'kg', stock: 6, min_stock: 2, cost: 28000, is_active: true },
+  { id: 3, name: 'Frijol cargamanto', unit: 'kg', stock: 15, min_stock: 4, cost: 8500, is_active: true },
+  { id: 4, name: 'Arroz blanco', unit: 'kg', stock: 40, min_stock: 10, cost: 3800, is_active: true },
+  { id: 5, name: 'Huevo', unit: 'unidades', stock: 120, min_stock: 30, cost: 700, is_active: true },
+  { id: 6, name: 'Platano maduro', unit: 'unidades', stock: 60, min_stock: 15, cost: 1200, is_active: true },
+  { id: 7, name: 'Arepa', unit: 'unidades', stock: 80, min_stock: 20, cost: 900, is_active: true },
+  { id: 8, name: 'Aguacate', unit: 'unidades', stock: 25, min_stock: 8, cost: 3500, is_active: true },
+  { id: 9, name: 'Lomo de res', unit: 'kg', stock: 9, min_stock: 3, cost: 42000, is_active: true },
+  { id: 10, name: 'Papa criolla', unit: 'kg', stock: 18, min_stock: 5, cost: 4500, is_active: true },
+  { id: 11, name: 'Pechuga de pollo', unit: 'kg', stock: 14, min_stock: 4, cost: 16500, is_active: true },
+  { id: 12, name: 'Pan de hamburguesa', unit: 'unidades', stock: 45, min_stock: 12, cost: 1500, is_active: true },
+  { id: 13, name: 'Queso mozzarella', unit: 'kg', stock: 1.2, min_stock: 1.5, cost: 24000, is_active: true },
+  { id: 14, name: 'Tocineta', unit: 'kg', stock: 3, min_stock: 1, cost: 32000, is_active: true },
+  { id: 15, name: 'Lechuga', unit: 'unidades', stock: 20, min_stock: 6, cost: 2500, is_active: true },
+  { id: 16, name: 'Tomate', unit: 'kg', stock: 10, min_stock: 3, cost: 4200, is_active: true },
+  { id: 17, name: 'Cebolla', unit: 'kg', stock: 12, min_stock: 3, cost: 3600, is_active: true },
+  { id: 18, name: 'Limon', unit: 'kg', stock: 8, min_stock: 2, cost: 3200, is_active: true },
+  { id: 19, name: 'Azucar', unit: 'kg', stock: 25, min_stock: 6, cost: 4100, is_active: true },
+  { id: 20, name: 'Pulpa de mango', unit: 'kg', stock: 6, min_stock: 2, cost: 9500, is_active: true },
+  { id: 21, name: 'Camaron', unit: 'kg', stock: 4, min_stock: 1.5, cost: 48000, is_active: true },
+  { id: 22, name: 'Leche de coco', unit: 'litros', stock: 5, min_stock: 2, cost: 11000, is_active: true },
+  { id: 23, name: 'Aceite vegetal', unit: 'litros', stock: 20, min_stock: 5, cost: 9800, is_active: true },
+  { id: 24, name: 'Harina de trigo', unit: 'kg', stock: 10, min_stock: 3, cost: 3900, is_active: true },
+  { id: 25, name: 'Platano verde', unit: 'unidades', stock: 50, min_stock: 15, cost: 1000, is_active: true },
+]
+
+// Recetas: cuanto insumo consume UNA unidad de cada producto. Vender una
+// Bandeja Paisa descuenta 150 g de carne, 200 g de frijol, un huevo, etc.
+// Los productos sin receta (gaseosa, cerveza, agua, postres) se controlan
+// solo por stock de producto, que es como funciona un restaurante de verdad.
+const SEED_PRODUCT_INGREDIENTS = [
+  // Empanadas (3 unidades)
+  { id: 1, product_id: 1, ingredient_id: 24, quantity: 0.12, unit: 'kg' },
+  { id: 2, product_id: 1, ingredient_id: 1, quantity: 0.09, unit: 'kg' },
+  { id: 3, product_id: 1, ingredient_id: 23, quantity: 0.05, unit: 'litros' },
+  // Patacones con Hogao
+  { id: 4, product_id: 2, ingredient_id: 25, quantity: 3, unit: 'unidades' },
+  { id: 5, product_id: 2, ingredient_id: 23, quantity: 0.08, unit: 'litros' },
+  { id: 6, product_id: 2, ingredient_id: 17, quantity: 0.05, unit: 'kg' },
+  { id: 7, product_id: 2, ingredient_id: 16, quantity: 0.05, unit: 'kg' },
+  // Bandeja Paisa
+  { id: 8, product_id: 3, ingredient_id: 1, quantity: 0.15, unit: 'kg' },
+  { id: 9, product_id: 3, ingredient_id: 2, quantity: 0.08, unit: 'kg' },
+  { id: 10, product_id: 3, ingredient_id: 3, quantity: 0.2, unit: 'kg' },
+  { id: 11, product_id: 3, ingredient_id: 4, quantity: 0.15, unit: 'kg' },
+  { id: 12, product_id: 3, ingredient_id: 5, quantity: 1, unit: 'unidades' },
+  { id: 13, product_id: 3, ingredient_id: 6, quantity: 1, unit: 'unidades' },
+  { id: 14, product_id: 3, ingredient_id: 7, quantity: 1, unit: 'unidades' },
+  { id: 15, product_id: 3, ingredient_id: 8, quantity: 0.5, unit: 'unidades' },
+  // Lomo de Res a la Parrilla
+  { id: 16, product_id: 4, ingredient_id: 9, quantity: 0.35, unit: 'kg' },
+  { id: 17, product_id: 4, ingredient_id: 10, quantity: 0.2, unit: 'kg' },
+  { id: 18, product_id: 4, ingredient_id: 15, quantity: 0.15, unit: 'unidades' },
+  { id: 19, product_id: 4, ingredient_id: 16, quantity: 0.05, unit: 'kg' },
+  // Pollo a la Plancha
+  { id: 20, product_id: 5, ingredient_id: 11, quantity: 0.28, unit: 'kg' },
+  { id: 21, product_id: 5, ingredient_id: 4, quantity: 0.15, unit: 'kg' },
+  { id: 22, product_id: 5, ingredient_id: 15, quantity: 0.15, unit: 'unidades' },
+  { id: 23, product_id: 5, ingredient_id: 16, quantity: 0.05, unit: 'kg' },
+  // Cazuela de Mariscos
+  { id: 24, product_id: 6, ingredient_id: 21, quantity: 0.18, unit: 'kg' },
+  { id: 25, product_id: 6, ingredient_id: 22, quantity: 0.2, unit: 'litros' },
+  { id: 26, product_id: 6, ingredient_id: 4, quantity: 0.15, unit: 'kg' },
+  { id: 27, product_id: 6, ingredient_id: 17, quantity: 0.05, unit: 'kg' },
+  // Hamburguesa Clasica
+  { id: 28, product_id: 7, ingredient_id: 1, quantity: 0.2, unit: 'kg' },
+  { id: 29, product_id: 7, ingredient_id: 12, quantity: 1, unit: 'unidades' },
+  { id: 30, product_id: 7, ingredient_id: 13, quantity: 0.03, unit: 'kg' },
+  { id: 31, product_id: 7, ingredient_id: 15, quantity: 0.1, unit: 'unidades' },
+  { id: 32, product_id: 7, ingredient_id: 16, quantity: 0.04, unit: 'kg' },
+  { id: 33, product_id: 7, ingredient_id: 17, quantity: 0.03, unit: 'kg' },
+  // Limonada Natural
+  { id: 34, product_id: 8, ingredient_id: 18, quantity: 0.15, unit: 'kg' },
+  { id: 35, product_id: 8, ingredient_id: 19, quantity: 0.04, unit: 'kg' },
+  // Jugo de Mango
+  { id: 36, product_id: 9, ingredient_id: 20, quantity: 0.2, unit: 'kg' },
+  { id: 37, product_id: 9, ingredient_id: 19, quantity: 0.03, unit: 'kg' },
+  // Arroz Extra
+  { id: 38, product_id: 15, ingredient_id: 4, quantity: 0.15, unit: 'kg' },
+  // Ensalada Extra
+  { id: 39, product_id: 16, ingredient_id: 15, quantity: 0.2, unit: 'unidades' },
+  { id: 40, product_id: 16, ingredient_id: 16, quantity: 0.08, unit: 'kg' },
+  { id: 41, product_id: 16, ingredient_id: 17, quantity: 0.03, unit: 'kg' },
+]
+
+// Combos con descuento real frente a la suma de sus partes, para que el
+// ahorro que muestra la pagina Combos no sea cero.
+const SEED_COMBOS = [
+  {
+    id: 1, name: 'Combo Paisa', description: 'Bandeja Paisa + Limonada Natural',
+    price: 35000, image: '', category_id: 2, is_active: true, tax_type_id: 1, display_order: 1,
+    items: [
+      { id: 1, combo_id: 1, product_id: 3, quantity: 1, position: 0 },
+      { id: 2, combo_id: 1, product_id: 8, quantity: 1, position: 1 },
+    ],
+  },
+  {
+    id: 2, name: 'Combo Burger', description: 'Hamburguesa Clasica + Coca-Cola',
+    price: 24000, image: '', category_id: 2, is_active: true, tax_type_id: 1, display_order: 2,
+    items: [
+      { id: 3, combo_id: 2, product_id: 7, quantity: 1, position: 0 },
+      { id: 4, combo_id: 2, product_id: 10, quantity: 1, position: 1 },
+    ],
+  },
+  {
+    id: 3, name: 'Combo Ejecutivo', description: 'Pollo a la Plancha + Jugo de Mango + Tres Leches',
+    price: 42000, image: '', category_id: 2, is_active: true, tax_type_id: 1, display_order: 3,
+    items: [
+      { id: 5, combo_id: 3, product_id: 5, quantity: 1, position: 0 },
+      { id: 6, combo_id: 3, product_id: 9, quantity: 1, position: 1 },
+      { id: 7, combo_id: 3, product_id: 13, quantity: 1, position: 2 },
+    ],
+  },
 ]
 
 const SEED_ORDER_TYPES = [
@@ -84,14 +206,18 @@ const SEED_ORDER_TYPES = [
   { id: 3, code: 'delivery', name: 'Domicilio', description: 'Entrega a domicilio', icon: 'delivery_dining', display_color: '#2196F3', display_order: 2, is_active: true, is_system: false, requires_sequential_number: true, sequence_prefix: 'D-' },
 ]
 
-// closeCashRegister clasifica con type ∈ {cash, card|debit|credit, digital|transfer|qr};
+// Los `type` tienen que ser los mismos que siembra el backend real
+// (app/database/connection.go: cash | card | digital). El seed usaba
+// 'debit'/'credit'/'transfer', que no existen en produccion: el boton
+// "Tarjeta Total" del dialogo de pago busca `type === 'card'` y, al no
+// encontrar ninguno, no hacia absolutamente nada al pulsarlo.
 // affects_cash_register dispara si el monto va al cajón o al banco.
 // show_in_cash_summary controla si aparece en el desglose del cierre.
 const SEED_PAYMENT_METHODS = [
   { id: 1, name: 'Efectivo', type: 'cash', code: 'CASH', icon: '💵', display_order: 0, is_active: true, is_system_default: true, affects_cash_register: true, show_in_cash_summary: true, show_in_reports: true, requires_ref: false, requires_voucher: false, dian_payment_method_id: 10 },
-  { id: 2, name: 'Tarjeta Débito', type: 'debit', code: 'DEBIT', icon: '💳', display_order: 1, is_active: true, is_system_default: true, affects_cash_register: false, show_in_cash_summary: true, show_in_reports: true, requires_ref: true, requires_voucher: false, dian_payment_method_id: 49 },
-  { id: 3, name: 'Tarjeta Crédito', type: 'credit', code: 'CREDIT', icon: '💳', display_order: 2, is_active: true, is_system_default: true, affects_cash_register: false, show_in_cash_summary: true, show_in_reports: true, requires_ref: true, requires_voucher: false, dian_payment_method_id: 48 },
-  { id: 4, name: 'Transferencia', type: 'transfer', code: 'TRANSFER', icon: '📱', display_order: 3, is_active: true, is_system_default: true, affects_cash_register: false, show_in_cash_summary: true, show_in_reports: true, requires_ref: true, requires_voucher: false, dian_payment_method_id: 47 },
+  { id: 2, name: 'Tarjeta Débito', type: 'card', code: 'DEBIT', icon: '💳', display_order: 1, is_active: true, is_system_default: true, affects_cash_register: false, show_in_cash_summary: true, show_in_reports: true, requires_ref: true, requires_voucher: false, dian_payment_method_id: 49 },
+  { id: 3, name: 'Tarjeta Crédito', type: 'card', code: 'CREDIT', icon: '💳', display_order: 2, is_active: true, is_system_default: true, affects_cash_register: false, show_in_cash_summary: true, show_in_reports: true, requires_ref: true, requires_voucher: false, dian_payment_method_id: 48 },
+  { id: 4, name: 'Transferencia', type: 'digital', code: 'TRANSFER', icon: '📱', display_order: 3, is_active: true, is_system_default: true, affects_cash_register: false, show_in_cash_summary: true, show_in_reports: true, requires_ref: true, requires_voucher: false, dian_payment_method_id: 47 },
   { id: 5, name: 'Nequi', type: 'digital', code: 'NEQUI', icon: '📲', display_order: 4, is_active: true, is_system_default: false, affects_cash_register: false, show_in_cash_summary: true, show_in_reports: true, requires_ref: true, requires_voucher: false, dian_payment_method_id: 47 },
 ]
 
@@ -146,12 +272,12 @@ const SEED_RESTAURANT_CONFIG = {
   email: 'demo@restaurantpos.co',
   logo: '',
   enable_inventory_module: true,
-  enable_ingredients_module: false,
-  enable_combos_module: false,
+  enable_ingredients_module: true,
+  enable_combos_module: true,
   enable_customers_module: true,
   enable_reports_module: true,
   enable_profit_module: true,
-  enable_accounting_module: false,
+  enable_accounting_module: true,
   enable_discounts_module: true,
   enable_shifts_module: false,
 }
@@ -172,7 +298,9 @@ export function initDemoData() {
       initGridLayouts()
     }
     const methods = getStore<any[]>('payment_methods', [])
-    if (methods.length === 0 || !methods[0].affects_cash_register) {
+    const tiposViejos = ['debit', 'credit', 'transfer', 'debit_card', 'credit_card', 'digital_wallet']
+    if (methods.length === 0 || !methods[0].affects_cash_register ||
+        methods.some((m: any) => tiposViejos.includes(m.type))) {
       // El seed previo no escribia payment_methods, y cuando lo hacia los
       // tipos eran "debit_card"/"credit_card"/"transfer"/"digital_wallet"
       // (sin affects_cash_register). closeCashRegister tira todo a "other"
@@ -182,6 +310,35 @@ export function initDemoData() {
     const types = getStore<any[]>('order_types', [])
     if (types.length === 0 || types.some((t: any) => t.code === 'dine_in')) {
       setStore('order_types', SEED_ORDER_TYPES)
+    }
+    // Instalaciones anteriores al motor de inventario: no tenian ingredientes,
+    // ni recetas, ni combos, y los tres modulos venian apagados. Sembramos solo
+    // lo que falte para no pisar lo que el usuario haya creado.
+    if (getStore<any[]>('ingredients', []).length === 0) {
+      setStore('ingredients', SEED_INGREDIENTS)
+      setStore('product_ingredients', SEED_PRODUCT_INGREDIENTS)
+    }
+    if (getStore<any[]>('combos', []).length === 0) {
+      setStore('combos', SEED_COMBOS)
+    }
+    // Los productos viejos no tenian min_stock, asi que ninguna alerta de
+    // stock bajo podia dispararse nunca, ni el inventario valia lo que costo.
+    const stored = getStore<any[]>('products', [])
+    if (stored.length > 0 && stored.every((p: any) => !p.min_stock)) {
+      const seedByName = new Map(SEED_PRODUCTS.map((p: any) => [p.name, p]))
+      setStore('products', stored.map((p: any) => {
+        const seed: any = seedByName.get(p.name)
+        return seed ? { ...p, min_stock: seed.min_stock, cost: p.cost ?? seed.cost } : p
+      }))
+    }
+    const cfg = getStore<any>('restaurant_config', null)
+    if (cfg && (cfg.enable_ingredients_module === false || cfg.enable_combos_module === false || cfg.enable_accounting_module === false)) {
+      setStore('restaurant_config', {
+        ...cfg,
+        enable_ingredients_module: true,
+        enable_combos_module: true,
+        enable_accounting_module: true,
+      })
     }
     return
   }
@@ -222,7 +379,11 @@ export function initDemoData() {
       created_at: new Date().toISOString(),
     }],
   }])
-  setStore('combos', [])
+  setStore('combos', SEED_COMBOS)
+  setStore('ingredients', SEED_INGREDIENTS)
+  setStore('product_ingredients', SEED_PRODUCT_INGREDIENTS)
+  setStore('inventory_movements', [])
+  setStore('ingredient_movements', [])
   initGridLayouts()
   localStorage.setItem(STORAGE_PREFIX + 'initialized', 'true')
 }

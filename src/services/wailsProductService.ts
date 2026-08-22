@@ -50,6 +50,11 @@ class WailsProductService {
         image: p.image || '',
         stock: p.stock || 0,
         min_stock: p.min_stock || 0,
+        // `cost` viajaba hasta aqui y se perdia: sin el, el Inventario
+        // valorizaba a precio de venta (inflando el valor del stock) y
+        // Costos y Ganancias no podia calcular margen de un producto creado
+        // desde la app.
+        cost: p.cost || 0,
         track_inventory: p.track_inventory ?? true,
         is_active: p.is_active ?? true,
         has_variable_price: p.has_variable_price ?? false,
@@ -217,8 +222,22 @@ class WailsProductService {
   async adjustStock(productId: number, quantity: number, reason: string, employeeId: number = 0): Promise<Product> {
     const product = getById<any>('products', productId);
     if (!product) throw new Error('Error al ajustar stock');
-    const newStock = (product.stock || 0) + quantity;
+    const previous = Number(product.stock) || 0;
+    const newStock = Math.round((previous + quantity) * 1000) / 1000;
     update<any>('products', productId, { stock: newStock });
+    // Sin este registro el boton "Historial" del Inventario salia vacio
+    // aunque el operador acabara de ajustar el stock delante de sus ojos.
+    create<any>('inventory_movements', {
+      product_id: productId,
+      product_name: product.name || '',
+      type: 'adjustment',
+      quantity,
+      previous_qty: previous,
+      new_qty: newStock,
+      reference: reason || 'Ajuste manual',
+      employee_id: employeeId,
+      notes: reason || '',
+    });
     return this.getProductById(productId);
   }
 
@@ -235,7 +254,7 @@ class WailsProductService {
       tracked_products: products.filter(p => p.track_inventory !== false).length,
       low_stock: products.filter(p => p.track_inventory !== false && p.stock > 0 && p.stock <= (p.min_stock || 0)).length,
       out_of_stock: products.filter(p => p.track_inventory !== false && p.stock <= 0).length,
-      total_value: products.reduce((sum, p) => sum + (p.stock * ((p as any).cost || p.price)), 0),
+      total_value: products.reduce((sum, p) => sum + (p.track_inventory === false ? 0 : p.stock * ((p as any).cost || p.price)), 0),
     };
   }
 }

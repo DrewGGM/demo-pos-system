@@ -1,4 +1,15 @@
 import { getAll, getById, create, update, remove, generateOrderNumber } from '../../../src/services/mockBackend';
+import { applyOrderInventory } from '../../../src/services/demoInventory';
+import { toast } from 'react-toastify';
+
+// Los avisos de stock los loguea el backend real; en la demo ademas los
+// mostramos, que es justo lo que se quiere ensenar en una demostracion.
+function reportStockWarnings(warnings: string[]) {
+  for (const w of warnings) {
+    console.warn('[inventario] ' + w);
+    toast.warning(w, { autoClose: 6000 });
+  }
+}
 
 // Tax rate por producto. tax_type_id=1 → IVA general 19%; otros → 0.
 // El backend real lee de tax_types; aquí mantenemos un mapa fijo simple.
@@ -7,6 +18,26 @@ function taxRateForProduct(productId: number): number {
   if (!p) return 0;
   if (typeof p.tax_rate === 'number') return p.tax_rate;
   return p.tax_type_id === 1 ? 0.19 : 0;
+}
+
+
+// Estados en los que un pedido sigue reteniendo la mesa (espeja
+// `estadosQueOcupanLaMesa` de app/services/order_service.go).
+const ESTADOS_QUE_OCUPAN_MESA = ['pending', 'preparing', 'ready'];
+
+/**
+ * Libera la mesa solo si ya no le queda ningun pedido vivo. Liberarla sin
+ * mirar deja la mesa disponible mientras otra comanda sigue en la cocina —
+ * exactamente el error que se corrigio en la app real.
+ */
+export function liberarMesaSiQuedaVacia(tableId: number, excluirOrdenId?: number) {
+  if (!tableId) return;
+  const quedanVivas = getAll<any>('orders').some(
+    (o: any) => o.table_id === tableId && o.id !== excluirOrdenId && ESTADOS_QUE_OCUPAN_MESA.includes(o.status)
+  );
+  if (!quedanVivas) {
+    try { update('tables', tableId, { status: 'available' } as any); } catch { /* mesa borrada */ }
+  }
 }
 
 export async function CreateOrder(order: any) {
@@ -69,7 +100,22 @@ export async function CreateOrder(order: any) {
     created_at: now,
     updated_at: now,
   };
-  return create('orders', newOrder);
+  const saved = create('orders', newOrder) as any;
+
+  // Descontar inventario y receta, igual que OrderService.CreateOrder en Go
+  // (que llama updateInventory + DeductIngredientsInTransaction dentro de la
+  // misma transaccion que guarda la orden).
+  reportStockWarnings(
+    applyOrderInventory(items, 'deduct', `Orden ${saved.order_number}`, order.employee_id || 0)
+  );
+
+  // Una orden de mesa la ocupa. El backend real lo hace por WebSocket
+  // (SendTableUpdate) ademas de en la fila de la orden.
+  if (saved.table_id) {
+    try { update('tables', saved.table_id, { status: 'occupied' } as any); } catch { /* mesa borrada */ }
+  }
+
+  return saved;
 }
 
 export async function GetOrder(id: number) { return getById('orders', id); }
@@ -81,6 +127,12 @@ export async function UpdateOrder(order: any) {
   if (!order || !order.id) {
     throw new Error('UpdateOrder: missing id');
   }
+
+  // Estado previo: hay que reponer lo que la orden tenia reservado antes de
+  // descontar los renglones nuevos, si no editar una orden descuenta dos veces.
+  const previous = getById<any>('orders', order.id);
+  const previousItems = previous?.items || [];
+  const wasLive = previous ? !['cancelled', 'paid'].includes(previous.status) : false;
 
   // Recompute items + subtotal from the items array sent by the cart, just
   // like CreateOrder. Without this, items added/removed after creation aren't
@@ -121,7 +173,7 @@ export async function UpdateOrder(order: any) {
   if (discount > subtotal) discount = subtotal;
 
   const serviceCharge = order.service_charge || 0;
-  return update('orders', order.id, {
+  const saved = update('orders', order.id, {
     ...order,
     items,
     subtotal,
@@ -133,17 +185,48 @@ export async function UpdateOrder(order: any) {
     service_charge: serviceCharge,
     total: subtotal - discount + serviceCharge,
     updated_at: new Date().toISOString(),
-  });
+  }) as any;
+
+  // Reponer lo viejo y descontar lo nuevo. Solo si la orden seguia viva: una
+  // orden ya cobrada o cancelada no tiene stock reservado que devolver.
+  if (wasLive) {
+    applyOrderInventory(previousItems, 'restore', `Edicion orden ${saved.order_number || order.id}`, order.employee_id || 0);
+  }
+  const nowLive = !['cancelled', 'paid'].includes(saved.status);
+  if (nowLive) {
+    reportStockWarnings(
+      applyOrderInventory(items, 'deduct', `Orden ${saved.order_number || order.id}`, order.employee_id || 0)
+    );
+  }
+
+  return saved;
 }
 
-export async function DeleteOrder(id: number) { return remove('orders', id); }
+export async function DeleteOrder(id: number) {
+  const order = getById<any>('orders', id);
+  // Borrar una orden viva devuelve su stock; una ya cobrada o cancelada no
+  // reservaba nada (el cobro no toca stock, y cancelar ya lo devolvio).
+  if (order && !['cancelled', 'paid'].includes(order.status)) {
+    applyOrderInventory(order.items || [], 'restore', `Orden eliminada ${order.order_number || id}`, order.employee_id || 0);
+  }
+  const resultado = remove('orders', id);
+  // La mesa quedaba ocupada para siempre al borrar su unica comanda.
+  if (order?.table_id) liberarMesaSiQuedaVacia(order.table_id, id);
+  return resultado;
+}
 
 export async function CancelOrder(id: number, reason?: string) {
-  return update('orders', id, {
+  const order = getById<any>('orders', id);
+  if (order && !['cancelled', 'paid'].includes(order.status)) {
+    applyOrderInventory(order.items || [], 'restore', `Orden cancelada ${order.order_number || id}`, order.employee_id || 0);
+  }
+  const actualizada = update('orders', id, {
     status: 'cancelled',
     cancelled_at: new Date().toISOString(),
     cancel_reason: reason || '',
   } as any);
+  if (order?.table_id) liberarMesaSiQuedaVacia(order.table_id, id);
+  return actualizada;
 }
 
 export async function GetPendingOrders() {

@@ -37,16 +37,23 @@ class WailsIngredientService {
   async adjustStock(ingredientId: number, quantity: number, reason: string, employeeId: number = 0): Promise<Ingredient> {
     const ingredient = getById<any>('ingredients', ingredientId);
     if (!ingredient) throw new Error('Ingrediente no encontrado');
-    const newStock = (ingredient.stock || 0) + quantity;
+    const previous = Number(ingredient.stock) || 0;
+    const newStock = Math.round((previous + quantity) * 1000) / 1000;
     const updated = update('ingredients', ingredientId, { stock: newStock } as any);
+    // Los nombres de campo importan: la tabla de movimientos lee
+    // previous_qty/new_qty y llama .toFixed() sobre ellos. Con las claves
+    // viejas (previous_stock/new_stock) el dialogo de historial reventaba
+    // con "Cannot read properties of undefined" en cuanto habia un ajuste.
+    // El `type` tambien tiene que ser uno de purchase|sale|adjustment|loss,
+    // no in/out, o el chip sale en rojo sin etiqueta.
     create('ingredient_movements', {
       ingredient_id: ingredientId,
       ingredient_name: ingredient.name,
+      type: 'adjustment',
       quantity,
-      previous_stock: ingredient.stock || 0,
-      new_stock: newStock,
-      type: quantity >= 0 ? 'in' : 'out',
-      reason: reason || '',
+      previous_qty: previous,
+      new_qty: newStock,
+      reference: reason || 'Ajuste manual',
       employee_id: employeeId,
     } as any);
     return updated as unknown as Ingredient;
@@ -101,7 +108,7 @@ class WailsIngredientService {
 
   async getLowStockIngredients(): Promise<Ingredient[]> {
     return getAll<any>('ingredients').filter(
-      (i: any) => i.stock <= i.min_stock
+      (i: any) => i.is_active !== false && (Number(i.stock) || 0) <= (Number(i.min_stock) || 0)
     ) as Ingredient[];
   }
 }

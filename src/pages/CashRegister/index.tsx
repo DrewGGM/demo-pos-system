@@ -154,6 +154,7 @@ const CashRegister: React.FC = () => {
           let salesSummaryForDisplay = { by_payment_method: {} as { [key: string]: number }, total: 0, count: 0 };
           let serviceChargeByPayment: { [key: string]: number } = {};
           let totalServiceCharge = 0;
+          let resumenCargado = false;
 
           try {
             // Use optimized backend endpoint that uses SQL aggregation
@@ -173,8 +174,17 @@ const CashRegister: React.FC = () => {
             // Service charge data
             serviceChargeByPayment = summary.service_charge_by_payment || {};
             totalServiceCharge = summary.total_service_charge || 0;
+            resumenCargado = true;
           } catch (e) {
-            // Error loading sales summary - use empty defaults
+            // NO se sigue con ceros: con el resumen en cero las ventas del dia
+            // desaparecen del arqueo y el cajero ve un sobrante por el valor de
+            // todo lo vendido, diferencia que se le achaca a el.
+            console.error('[CashRegister] no se pudo cargar el resumen de ventas:', e);
+            toast.error(
+              'No se pudo cargar el resumen de ventas de la caja. El importe esperado ' +
+                'que se muestra puede no incluirlas: vuelve a abrir esta pantalla antes de cerrar.',
+              { autoClose: 15000 },
+            );
           }
 
           // Calculate expected amount based on DIAN mode
@@ -193,15 +203,23 @@ const CashRegister: React.FC = () => {
             (sum: number, amount) => sum + (amount as number), 0
           );
 
-          const calculatedExpectedAmount = isDIANMode
-            ? (register.opening_amount || 0) + salesAffectingCash + deposits - withdrawals
-            : register.expected_amount || register.opening_amount || 0;
+          // Sin resumen no se fabrica una cifra: se usa la del servicio, que la
+          // calcula recorriendo las ventas de la caja.
+          const calculatedExpectedAmount =
+            isDIANMode && resumenCargado
+              ? (register.opening_amount || 0) + salesAffectingCash + deposits - withdrawals
+              : register.expected_amount || register.opening_amount || 0;
 
           setRegisterStatus({
             id: register.id || 0,
             opening_amount: register.opening_amount || 0,
             closing_amount: register.closing_amount || 0,
-            current_amount: register.opening_amount || 0,  // Start with opening amount, user enters actual cash
+            // Cerrada, lo contado es lo que se tecleo al cerrar; abierta, todavia
+            // no hay recuento y la apertura hace de marcador.
+            current_amount:
+              register.status === 'closed'
+                ? register.closing_amount || 0
+                : register.opening_amount || 0,
             expected_amount: calculatedExpectedAmount,  // Use calculated amount in DIAN mode
             opened_at: new Date(register.opened_at),
             opened_by: user.name,
@@ -228,7 +246,20 @@ const CashRegister: React.FC = () => {
           if (register.expected_amount) {
             setClosingAmount(register.expected_amount.toString());
           }
+        } else {
+          // Sin caja abierta hay que BORRAR lo que hubiera.
+          //
+          // Al cerrar el turno esta funcion se vuelve a llamar y ya no encuentra
+          // caja; sin este `else` se quedaba el estado anterior en pantalla y la
+          // caja recien cerrada seguia anunciandose como ABIERTA, con su balance,
+          // sus movimientos y el boton rojo de cerrar otra vez. El aviso verde
+          // decia "Caja cerrada exitosamente" encima de una pantalla que decia lo
+          // contrario.
+          setRegisterStatus(null);
         }
+      } else {
+        // Ni siquiera hay caja asignada en el contexto: lo mismo.
+        setRegisterStatus(null);
       }
     } catch (error) {
       // Error loading cash register
