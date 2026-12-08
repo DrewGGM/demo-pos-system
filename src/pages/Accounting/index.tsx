@@ -602,7 +602,7 @@ const JournalEntries: React.FC = () => {
             startIcon={<PdfIcon />}
             onClick={async () => {
               try {
-                const s = (window as any).go?.services?.AccountingService;
+                const s: any = await svc();
                 const path = await s.ExportLibroDiarioPDF(dateStr(filterStart), dateStr(filterEnd));
                 await s.OpenPDF(path);
                 toast.success('PDF generado');
@@ -618,7 +618,7 @@ const JournalEntries: React.FC = () => {
             startIcon={<CsvIcon />}
             onClick={async () => {
               try {
-                const s = (window as any).go?.services?.AccountingService;
+                const s: any = await svc();
                 const csvData = await s.ExportAccountingCSV(filterStart ? filterStart.getFullYear() : new Date().getFullYear());
                 const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
@@ -947,7 +947,7 @@ const GeneralLedger: React.FC = () => {
           </Select>
         </FormControl>
         <TextField
-          label="Ano"
+          label="Año"
           type="number"
           size="small"
           value={year}
@@ -969,7 +969,7 @@ const GeneralLedger: React.FC = () => {
           startIcon={<PdfIcon />}
           onClick={async () => {
             try {
-              const s = (window as any).go?.services?.AccountingService;
+              const s: any = await svc();
               const path = await s.ExportLibroMayorPDF(year, month);
               await s.OpenPDF(path);
               toast.success('PDF generado');
@@ -1042,7 +1042,7 @@ const FinancialStatements: React.FC = () => {
   const handleCloseYear = async () => {
     if (!(await confirm({ message: `¿Está seguro de realizar el cierre anual ${currentYear}? Esta operación no se puede deshacer.`, variant: 'danger' }))) return;
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       const result = await s.CloseYear(currentYear);
       toast.success('Cierre anual completado: ' + (result || ''));
     } catch (e: any) {
@@ -1119,7 +1119,7 @@ const BalanceSheet: React.FC = () => {
           startIcon={<PdfIcon />}
           onClick={async () => {
             try {
-              const s = (window as any).go?.services?.AccountingService;
+              const s: any = await svc();
               const path = await s.ExportBalanceSheetPDF(dateStr(date));
               await s.OpenPDF(path);
               toast.success('PDF generado');
@@ -1228,7 +1228,7 @@ const IncomeStatement: React.FC = () => {
           startIcon={<PdfIcon />}
           onClick={async () => {
             try {
-              const s = (window as any).go?.services?.AccountingService;
+              const s: any = await svc();
               const path = await s.ExportIncomeStatementPDF(dateStr(startDate), dateStr(endDate));
               await s.OpenPDF(path);
               toast.success('PDF generado');
@@ -1294,7 +1294,7 @@ const FinancialNotes: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       const data = await s.GetFinancialNotes(year);
       setNotes(data || []);
     } catch (e: any) {
@@ -1310,7 +1310,7 @@ const FinancialNotes: React.FC = () => {
     <Box>
       <Box sx={{ display: 'flex', gap: 2, mb: 2, alignItems: 'center' }}>
         <TextField
-          label="Ano"
+          label="Año"
           type="number"
           size="small"
           value={year}
@@ -1323,7 +1323,7 @@ const FinancialNotes: React.FC = () => {
           startIcon={<PdfIcon />}
           onClick={async () => {
             try {
-              const s = (window as any).go?.services?.AccountingService;
+              const s: any = await svc();
               const path = await s.ExportNotesPDF(year);
               await s.OpenPDF(path);
               toast.success('PDF generado');
@@ -1402,7 +1402,7 @@ const QuickEntry: React.FC = () => {
     if (!salesAmount) return;
     setSavingSales(true);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       await s.RegisterDailySales(Number(salesAmount), dateStr(salesDate), salesRef);
       toast.success('Venta diaria registrada');
       setSalesAmount('');
@@ -1419,7 +1419,7 @@ const QuickEntry: React.FC = () => {
     if (!expAmount) return;
     setSavingExp(true);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       await s.RegisterExpense(Number(expAmount), expCode, expDesc, null, dateStr(expDate));
       toast.success('Gasto registrado');
       setExpAmount('');
@@ -1436,7 +1436,7 @@ const QuickEntry: React.FC = () => {
     setSyncing(true);
     setSyncResult(null);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       const result: SyncReport = await s.SyncHistoricalEntries(dateStr(syncSince));
       setSyncResult(result);
       const newEntries = (result.closes_entered || 0) + (result.movements_entered || 0);
@@ -1664,7 +1664,7 @@ const Providers: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       const data = await s.GetProviders();
       setProviders(data || []);
     } catch (e: any) {
@@ -1700,7 +1700,7 @@ const Providers: React.FC = () => {
 
   const handleSave = async () => {
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       if (editing) {
         await s.UpdateProvider({ ...form, id: editing.id });
         toast.success('Proveedor actualizado');
@@ -1719,7 +1719,7 @@ const Providers: React.FC = () => {
   const handleDelete = async (p: Provider) => {
     if (!(await confirm({ message: `Eliminar proveedor ${p.name}?`, variant: 'danger' }))) return;
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       await s.DeleteProvider(p.id);
       toast.success('Proveedor eliminado');
       load();
