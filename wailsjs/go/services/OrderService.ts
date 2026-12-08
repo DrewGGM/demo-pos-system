@@ -1,4 +1,4 @@
-import { getAll, getById, create, update, remove, generateOrderNumber, tarifaDeProducto, impuestoIncluido, getStore } from '../../../src/services/mockBackend';
+import { getAll, getById, create, update, remove, generateOrderNumber, tarifaDeProducto, impuestoIncluido, getStore, localDateKey } from '../../../src/services/mockBackend';
 import { roundWeightMoney } from '../../../src/utils/weightRounding';
 import { applyOrderInventory } from '../../../src/services/demoInventory';
 import { toast } from 'react-toastify';
@@ -185,7 +185,27 @@ export async function CreateOrder(order: any) {
   return saved;
 }
 
-export async function GetOrder(id: number) { return getById('orders', id); }
+/**
+ * El backend devuelve las ordenes con sus relaciones cargadas (tipo, mesa y
+ * cliente). La demo guarda solo los ids, y sin esto las columnas Tipo, Mesa
+ * y Cliente de Ordenes salian siempre en "-" y "Consumidor Final".
+ */
+function conRelaciones(ordenes: any[]): any[] {
+  const tipos = getAll<any>('order_types');
+  const mesas = getAll<any>('tables');
+  const clientes = getAll<any>('customers');
+  return ordenes.map((o: any) => ({
+    ...o,
+    order_type: o.order_type || tipos.find((t: any) => t.id === o.order_type_id || t.code === o.type),
+    table: o.table || mesas.find((m: any) => m.id === o.table_id),
+    customer: o.customer || clientes.find((c: any) => c.id === o.customer_id),
+  }));
+}
+
+export async function GetOrder(id: number) {
+  const orden = getById('orders', id);
+  return orden ? conRelaciones([orden])[0] : null;
+}
 
 // The real Wails binding accepts a single Order object (with id inside) —
 // the TS wrapper in wailsOrderService.ts calls it that way. The earlier mock
@@ -300,20 +320,20 @@ export async function CancelOrder(id: number, reason?: string) {
 }
 
 export async function GetPendingOrders() {
-  return getAll<any>('orders').filter((o: any) => o.status === 'pending');
+  return conRelaciones(getAll<any>('orders').filter((o: any) => o.status === 'pending'));
 }
 
 export async function GetTodayOrders() {
-  const today = new Date().toISOString().split('T')[0];
-  return getAll<any>('orders').filter((o: any) => (o.created_at || '').startsWith(today));
+  const today = localDateKey(new Date());
+  return conRelaciones(getAll<any>('orders').filter((o: any) => localDateKey(o.created_at) === today));
 }
 
 export async function GetOrdersByStatus(status: string) {
-  return getAll<any>('orders').filter((o: any) => o.status === status);
+  return conRelaciones(getAll<any>('orders').filter((o: any) => o.status === status));
 }
 
 export async function GetOrdersByTable(tableId: number) {
-  return getAll<any>('orders').filter((o: any) => o.table_id === tableId);
+  return conRelaciones(getAll<any>('orders').filter((o: any) => o.table_id === tableId));
 }
 
 // Marca la orden como enviada a cocina. La UI lee kitchen_acknowledged
