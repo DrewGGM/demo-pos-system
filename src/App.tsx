@@ -35,6 +35,10 @@ import ProtectedRoute from './components/ProtectedRoute';
 import CashRegisterGuard from './components/CashRegisterGuard';
 import LoadingScreen from './components/LoadingScreen';
 
+// Mismos roles que el menu lateral (MainLayout): sin esto el cajero entraba
+// por URL a Inventario, Ingredientes, Combos y Contabilidad.
+const GESTION = ['admin', 'manager'];
+
 const App: React.FC = () => {
   const { isAuthenticated, loading, cashRegisterId } = useAuth();
 
@@ -61,12 +65,12 @@ const App: React.FC = () => {
           <Route path="/tables" element={<Tables />} />
           <Route path="/customers" element={<Customers />} />
           <Route path="/employees" element={<ProtectedRoute requiredPermissions={['employees.manage']}><Employees /></ProtectedRoute>} />
-          <Route path="/inventory" element={<Inventory />} />
-          <Route path="/ingredients" element={<Ingredients />} />
-          <Route path="/combos" element={<Combos />} />
+          <Route path="/inventory" element={<ProtectedRoute requiredRoles={GESTION}><Inventory /></ProtectedRoute>} />
+          <Route path="/ingredients" element={<ProtectedRoute requiredRoles={GESTION}><Ingredients /></ProtectedRoute>} />
+          <Route path="/combos" element={<ProtectedRoute requiredRoles={GESTION}><Combos /></ProtectedRoute>} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profit-report" element={<ProtectedRoute requiredPermissions={['reports.profit.view']}><ProfitReport /></ProtectedRoute>} />
-          <Route path="/accounting" element={<Accounting />} />
+          <Route path="/accounting" element={<ProtectedRoute requiredRoles={['admin']}><Accounting /></ProtectedRoute>} />
           <Route path="/settings/*" element={<ProtectedRoute requiredPermissions={['settings.access']}><Settings /></ProtectedRoute>} />
           <Route path="/permissions" element={<ProtectedRoute requiredPermissions={['employees.manage']}><Permissions /></ProtectedRoute>} />
         </Route>

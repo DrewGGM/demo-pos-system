@@ -3,27 +3,41 @@
 // Antes todos los métodos eran no-op y la UI siempre mostraba toast de
 // éxito pero el progreso se perdía al refrescar.
 import { getStore, setStore } from './mockBackend';
+import { PREFIJO_FE } from './demoDian';
 
 const CONFIG_KEY = 'dian_config';
 
+// Arranca configurada, como la DIAN simulada que emite las facturas de la
+// demo (services/demoDian): antes Ajustes decia "Pendiente: completa el paso
+// 1" mientras las ventas salian aceptadas con prefijo FE.
 const DEFAULTS = {
-  enabled: false,
+  // Los campos que lee la pestaña Facturación de Ajustes.
+  is_enabled: true,
+  api_token: 'token-de-la-dian-simulada',
+  resolution_number: 'DEMO',
+  resolution_from: 1,
+  resolution_to: 5000,
+  step1_completed: true,
+  step2_completed: true,
+  step3_completed: true,
+  step4_completed: true,
+  enabled: true,
   environment: 'test' as 'test' | 'production',
-  company_configured: false,
-  software_configured: false,
-  certificate_configured: false,
+  company_configured: true,
+  software_configured: true,
+  certificate_configured: true,
   logo_configured: false,
-  resolution_configured: false,
+  resolution_configured: true,
   credit_note_resolution_configured: false,
   debit_note_resolution_configured: false,
-  nit: '',
-  business_name: '',
-  software_id: '',
+  nit: '900123456',
+  business_name: 'Restaurante de Ejemplo S.A.S.',
+  software_id: 'DEMO-SIMULADA',
   software_pin: '',
-  resolution_prefix: 'SETP',
-  resolution_number_start: 990000000,
-  resolution_number_end: 990001000,
-  resolution_current: 990000000,
+  resolution_prefix: PREFIJO_FE,
+  resolution_number_start: 1,
+  resolution_number_end: 5000,
+  resolution_current: 1,
   alert_threshold: 100,
 };
 

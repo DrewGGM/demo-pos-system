@@ -208,8 +208,8 @@ const CustomerDialog: React.FC<CustomerDialogProps> = ({
     try {
       await wailsPrinterService.printCustomerDataForm();
       toast.success('Formato impreso correctamente');
-    } catch (error) {
-      toast.error('Error al imprimir formato');
+    } catch (error: any) {
+      toast.info(error?.message || 'Error al imprimir formato');
     }
   };
 

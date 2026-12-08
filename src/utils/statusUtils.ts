@@ -13,6 +13,16 @@ interface StatusConfig {
   icon?: string;
 }
 
+/** Nombre de cada rol para mostrar (los datos guardan admin, cashier...). */
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Administrador',
+  manager: 'Gerente',
+  cashier: 'Cajero',
+  waiter: 'Mesero',
+  kitchen: 'Cocina',
+};
+export const roleLabel = (role: string): string => ROLE_LABELS[role] || role;
+
 // Order status configuration - single source of truth
 export const ORDER_STATUS_CONFIG: Record<OrderStatus, StatusConfig> = {
   pending: {

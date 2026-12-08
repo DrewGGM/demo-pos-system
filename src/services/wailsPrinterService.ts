@@ -1,7 +1,7 @@
-// Mock printer service. En la demo invocamos window.print() para que el
-// usuario al menos vea el diálogo de impresión nativo del navegador
-// cuando pulsa "imprimir". Antes los toasts decían "impresión enviada" sin
-// que pasara nada visible.
+// Impresora de la demo. No hay impresora térmica en el navegador: cada
+// impresión falla con un mensaje que lo explica. Antes se llamaba a
+// window.print(), que imprimía la pantalla entera (menú incluido) mientras el
+// aviso decía "recibo enviado a imprimir".
 
 export interface DetectedPrinter {
   name: string;
@@ -14,26 +14,16 @@ export interface DetectedPrinter {
   model: string;
 }
 
-function tryBrowserPrint(): void {
-  if (typeof window !== 'undefined' && typeof window.print === 'function') {
-    window.print();
-  }
+export const SIN_IMPRESORA =
+  'La demo no tiene impresora: en LyrooPOS esto sale por la impresora térmica del local.';
+
+export function sinImpresora(): never {
+  throw new Error(SIN_IMPRESORA);
 }
 
 export const wailsPrinterService = {
   async getAvailablePrinters(): Promise<DetectedPrinter[]> {
-    return [
-      {
-        name: 'Impresora del navegador (demo)',
-        type: 'browser',
-        connection_type: 'browser',
-        address: 'BROWSER',
-        port: 0,
-        is_default: true,
-        status: 'online',
-        model: 'Window.print()',
-      },
-    ];
+    return [];
   },
 
   async getAvailableSerialPorts(): Promise<string[]> {
@@ -41,27 +31,26 @@ export const wailsPrinterService = {
   },
 
   async printReceipt(_sale: any, _isElectronicInvoice: boolean): Promise<void> {
-    tryBrowserPrint();
+    sinImpresora();
   },
 
   async printKitchenOrder(_order: any): Promise<void> {
-    tryBrowserPrint();
+    sinImpresora();
   },
 
   async printOrder(_order: any): Promise<void> {
-    tryBrowserPrint();
+    sinImpresora();
   },
 
   async printCashRegisterReport(_report: any): Promise<void> {
-    tryBrowserPrint();
+    sinImpresora();
   },
 
   async testPrinter(_printerId: number): Promise<void> {
-    // En demo no hay impresora térmica real; mostramos la página actual.
-    tryBrowserPrint();
+    sinImpresora();
   },
 
   async printCustomerDataForm(): Promise<void> {
-    tryBrowserPrint();
+    sinImpresora();
   },
 };

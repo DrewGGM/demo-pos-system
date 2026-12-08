@@ -15,6 +15,7 @@
 // con la misma forma que leen las paginas Inventario e Ingredientes.
 
 import { getAll, getById, create, update } from './mockBackend'
+import { formatQuantity } from '../utils/money'
 
 export interface StockLine {
   product_id?: number
@@ -91,9 +92,9 @@ export function applyProductStock(
     if (direction === 'deduct') {
       const min = Number(product.min_stock) || 0
       if (next <= 0) {
-        warnings.push(`AGOTADO: ${product.name} (quedan ${next})`)
+        warnings.push(`Agotado: ${product.name} (quedan ${formatQuantity(next)})`)
       } else if (next <= min) {
-        warnings.push(`STOCK BAJO: ${product.name} (quedan ${next}, mínimo ${min})`)
+        warnings.push(`Stock bajo: ${product.name} (quedan ${formatQuantity(next)}, mínimo ${formatQuantity(min)})`)
       }
     }
   }
@@ -155,9 +156,9 @@ export function applyRecipeIngredients(
     if (direction === 'deduct') {
       const min = Number(ingredient.min_stock) || 0
       if (next <= 0) {
-        warnings.push(`AGOTADO: ${ingredient.name} (quedan ${next} ${ingredient.unit})`)
+        warnings.push(`Agotado: ${ingredient.name} (quedan ${formatQuantity(next)} ${ingredient.unit})`)
       } else if (next <= min) {
-        warnings.push(`STOCK BAJO: ${ingredient.name} (quedan ${next} ${ingredient.unit})`)
+        warnings.push(`Stock bajo: ${ingredient.name} (quedan ${formatQuantity(next)} ${ingredient.unit})`)
       }
     }
   }

@@ -1548,7 +1548,7 @@ const Products: React.FC = () => {
                           />
                           {group.multiple && (
                             <Chip
-                              label={`Min: ${group.min_select} Max: ${group.max_select}`}
+                              label={`Mín.: ${group.min_select} Máx.: ${group.max_select}`}
                               size="small"
                             />
                           )}
@@ -1749,7 +1749,7 @@ const Products: React.FC = () => {
 
       <Fab
         color="primary"
-        aria-label="add"
+        aria-label="Agregar"
         sx={{ position: 'fixed', bottom: 16, right: 16 }}
         onClick={() => handleOpenProductDialog()}
       >

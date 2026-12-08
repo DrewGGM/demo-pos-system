@@ -1,9 +1,10 @@
-import { getAll, getById, create, update, remove, generateSaleNumber, getStore, setStore, localDateKey } from './mockBackend';
+import { getAll, getById, create, update, remove, generateSaleNumber, getStore, setStore, localDateKey, LIABILITY_NO_RESPONSABLE_IVA } from './mockBackend';
 import { Sale, Customer, PaymentMethod, ProcessSaleData } from '../types/models';
 import { liberarMesaSiQuedaVacia } from '../../wailsjs/go/services/OrderService';
 import { applyOrderInventory } from './demoInventory';
 import { facturaEnValidacion, resolverFacturasPendientes } from './demoDian';
 
+import { sinImpresora } from './wailsPrinterService';
 // DIAN Closing Report Types
 export interface CategorySalesDetail {
   category_id: number;
@@ -496,20 +497,12 @@ class WailsSalesService {
     return paid - total;
   }
 
-  // Impresión en demo: lanzamos window.print() para que el usuario al menos
-  // vea el diálogo nativo del navegador. No se imprime un recibo formateado
-  // (eso lo hace el servicio Wails real con la impresora térmica), pero al
-  // menos el botón hace algo visible.
   async printReceipt(_saleId: number): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-      window.print();
-    }
+    sinImpresora();
   }
 
   async printInvoice(_saleId: number): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-      window.print();
-    }
+    sinImpresora();
   }
 
   async exportSalesReport(startDate?: Date, endDate?: Date): Promise<Blob> {
@@ -617,6 +610,8 @@ class WailsSalesService {
     const config = getStore<any>('restaurant_config', {});
     const sales = getAll<any>('sales');
     const filteredSales = sales.filter((s: any) => {
+      // Una venta devuelta entera no se declara.
+      if (s.status === 'refunded') return false;
       const saleDate = localDateKey(s.created_at);
       if (period === 'daily') return saleDate === date;
       if (period === 'custom' && endDate) return saleDate >= date && saleDate <= endDate;
@@ -699,19 +694,28 @@ class WailsSalesService {
     }
     const payment_methods: PaymentMethodSummary[] = Object.values(methodBuckets).sort((a, b) => b.total - a.total);
 
+    // El informe decia "Responsable de IVA" e "IVA 19%" aunque el negocio de
+    // ejemplo es no responsable (117) y sus ventas no llevan IVA.
+    const noResponsable = config.type_liability_id === LIABILITY_NO_RESPONSABLE_IVA;
+    // Rango de facturas: los numeros FE de las ventas con factura electronica.
+    const facturas = filteredSales
+      .filter((s: any) => s.electronic_invoice?.invoice_number)
+      .sort((a: any, b: any) => Number(a.electronic_invoice.invoice_number) - Number(b.electronic_invoice.invoice_number))
+      .map((s: any) => `${s.electronic_invoice.prefix}${s.electronic_invoice.invoice_number}`);
+
     return {
-      business_name: config.business_name || 'Demo Restaurant S.A.S',
-      commercial_name: config.name || 'Restaurant Demo POS',
-      nit: config.nit || '900123456',
-      dv: '7',
-      regime: 'Responsable de IVA',
-      liability: 'O-13',
+      business_name: config.business_name || '',
+      commercial_name: config.name || '',
+      nit: config.nit || '',
+      dv: config.dv || '',
+      regime: noResponsable ? 'No responsable de IVA' : 'Responsable de IVA',
+      liability: noResponsable ? 'R-99-PN' : 'O-13',
       address: config.address || '',
       city: 'Armenia',
-      department: 'Quindio',
+      department: 'Quindío',
       phone: config.phone || '',
       email: config.email || '',
-      resolution: 'No configurada (Demo)',
+      resolution: 'Resolución de ejemplo (DIAN simulada)',
       resolution_prefix: 'FE',
       resolution_from: 1,
       resolution_to: 10000,
@@ -719,14 +723,14 @@ class WailsSalesService {
       resolution_date_to: '2026-12-31',
       report_date: date,
       generated_at: new Date().toISOString(),
-      first_invoice_number: filteredSales.length > 0 ? filteredSales[0].sale_number || '' : '',
-      last_invoice_number: filteredSales.length > 0 ? filteredSales[filteredSales.length - 1].sale_number || '' : '',
+      first_invoice_number: facturas[0] || '',
+      last_invoice_number: facturas[facturas.length - 1] || '',
       total_invoices: filteredSales.length,
       sales_by_category,
       sales_by_tax: [{
-        tax_type_id: 1,
-        tax_type_name: 'IVA 19%',
-        tax_percent: 19,
+        tax_type_id: noResponsable ? 0 : 1,
+        tax_type_name: noResponsable ? 'Sin IVA (no responsable)' : 'IVA 19%',
+        tax_percent: noResponsable ? 0 : 19,
         base_amount: totalSubtotal,
         tax_amount: totalTax,
         total: totalSales,
@@ -748,9 +752,7 @@ class WailsSalesService {
   }
 
   async printDIANClosingReport(_date: string, _period: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom' = 'daily', _endDate?: string): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-      window.print();
-    }
+    sinImpresora();
   }
 
   // Internal mappers

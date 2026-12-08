@@ -65,6 +65,7 @@ import { wailsLicenseService } from '../services/wailsLicenseService';
 import DemoPlanSwitcher from '../components/DemoPlanSwitcher';
 import { DEMO_PLAN_CHANGED_EVENT } from '../services/demoPlans';
 
+import { roleLabel } from '../utils/statusUtils';
 // Module visibility configuration from backend
 interface ModuleVisibility {
   enable_inventory_module: boolean;
@@ -521,8 +522,8 @@ const MainLayout: React.FC = () => {
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700 }}>{user?.name}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'capitalize' }}>
-            {user?.role}
+          <Typography variant="caption" color="text.secondary">
+            {user ? roleLabel(user.role) : ''}
           </Typography>
         </Box>
       </Box>
@@ -660,7 +661,7 @@ const MainLayout: React.FC = () => {
         <Toolbar>
           <IconButton
             color="inherit"
-            aria-label="open drawer"
+            aria-label="Abrir menú"
             edge="start"
             onClick={handleDrawerToggle}
             sx={{ mr: 2, display: { sm: 'none' } }}

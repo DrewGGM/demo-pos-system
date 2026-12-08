@@ -175,8 +175,8 @@ const Sales: React.FC = () => {
         await wailsSalesService.printReceipt(sale.id);
         toast.success('Recibo enviado a imprimir');
       }
-    } catch (error) {
-      toast.error('Error al imprimir recibo');
+    } catch (error: any) {
+      toast.info(error?.message || 'Error al imprimir recibo');
     }
   };
 
@@ -186,8 +186,8 @@ const Sales: React.FC = () => {
         await wailsSalesService.printInvoice(sale.id);
         toast.success('Factura enviada a imprimir');
       }
-    } catch (error) {
-      toast.error('Error al imprimir factura');
+    } catch (error: any) {
+      toast.info(error?.message || 'Error al imprimir factura');
     }
   };
 
@@ -688,7 +688,11 @@ const Sales: React.FC = () => {
                         </Tooltip>
                       )}
                     </TableCell>
-                    <TableCell>{getPaymentMethodChip(sale.payment_details?.[0]?.payment_method?.name || 'cash')}</TableCell>
+                    <TableCell>
+                      {(sale.payment_details?.length ? sale.payment_details : [undefined]).map((pago, i) => (
+                        <Box key={i} sx={{ mb: 0.25 }}>{getPaymentMethodChip(pago?.payment_method?.name || 'Efectivo')}</Box>
+                      ))}
+                    </TableCell>
                     <TableCell>
                       <Chip
                         size="small"
@@ -1157,7 +1161,7 @@ const Sales: React.FC = () => {
                     {formatMoney(companyLiabilityId !== null && companyLiabilityId !== 117 ? selectedSale.tax : 0)}
                   </Typography>
                 </Box>
-                {selectedSale.discount && selectedSale.discount > 0 && (
+                {(selectedSale.discount || 0) > 0 && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                     <Box>
                       <Typography variant="body2" color="error">Descuento:</Typography>

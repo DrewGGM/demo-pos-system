@@ -58,6 +58,7 @@ import {
 } from 'recharts';
 
 import { formatMoney, formatPercent, formatQuantity } from '../../utils/money';
+import { roleLabel } from '../../utils/statusUtils';
 interface DashboardStats {
   today_sales: number;
   today_sales_count: number;
@@ -85,13 +86,6 @@ const Dashboard: React.FC = () => {
   // ticket, the sales chart) are only shown to roles that can view reports.
   // Cashiers/waiters get an operations-focused board instead of the money.
   const canViewFinancials = can('reports.view');
-  const ROLE_LABELS: Record<string, string> = {
-    admin: 'Administrador',
-    manager: 'Gerente',
-    cashier: 'Cajero',
-    waiter: 'Mesero',
-    kitchen: 'Cocina',
-  };
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [lowStockProducts, setLowStockProducts] = useState<any[]>([]);
@@ -256,7 +250,7 @@ const Dashboard: React.FC = () => {
             {user?.role && (
               <Chip
                 size="small"
-                label={ROLE_LABELS[user.role] || user.role}
+                label={roleLabel(user.role)}
                 sx={{ fontWeight: 700, bgcolor: (t) => `${t.palette.primary.main}18`, color: 'primary.main' }}
               />
             )}

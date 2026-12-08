@@ -222,19 +222,19 @@ const ThemeSettings: React.FC = () => {
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
             <Button variant="contained">Primario</Button>
             <Button variant="contained" color="secondary">Secundario</Button>
-            <Button variant="outlined">Outlined</Button>
-            <Button variant="text">Text</Button>
+            <Button variant="outlined">Contorno</Button>
+            <Button variant="text">Texto</Button>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Chip label="Chip Default" />
+            <Chip label="Etiqueta" />
             <Chip label="Primario" color="primary" />
             <Chip label="Secundario" color="secondary" />
-            <Chip label="Success" color="success" />
-            <Chip label="Error" color="error" />
+            <Chip label="Éxito" color="success" />
+            <Chip label="Alerta" color="error" />
           </Box>
           <TextField label="Campo de ejemplo" placeholder="Escribe algo..." size="small" fullWidth />
           <Card variant="outlined" sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>Card de Ejemplo</Typography>
+            <Typography variant="h6" gutterBottom>Tarjeta de ejemplo</Typography>
             <Typography variant="body2" color="text.secondary">
               Esta es una tarjeta con el tema actual aplicado. Los colores, bordes y tipografía se actualizan en tiempo real.
             </Typography>

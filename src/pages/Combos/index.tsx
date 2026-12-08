@@ -743,7 +743,7 @@ const Combos: React.FC = () => {
 
       <Fab
         color="primary"
-        aria-label="add"
+        aria-label="Agregar"
         sx={{ position: 'fixed', bottom: 16, right: 16 }}
         onClick={() => handleOpenComboDialog()}
       >

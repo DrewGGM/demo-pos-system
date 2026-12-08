@@ -1,6 +1,7 @@
 import { getAll, getById, create, update, remove } from './mockBackend';
 import { Employee, CashRegister, CashRegisterReport } from '../types/models';
 
+import { sinImpresora } from './wailsPrinterService';
 interface LoginResponse {
   token: string;
   employee: Employee;
@@ -29,7 +30,7 @@ class WailsAuthService {
     const emp = employees.find(
       (e: any) => e.username === username && e.password === password && e.is_active
     );
-    if (!emp) throw new Error('Credenciales invalidas');
+    if (!emp) throw new Error('Credenciales inválidas');
     return this._issueSession(emp);
   }
 
@@ -408,11 +409,11 @@ class WailsAuthService {
   }
 
   async printCurrentCashRegisterReport(_registerId: number): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+    sinImpresora();
   }
 
   async printLastCashRegisterReport(_employeeId: number): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+    sinImpresora();
   }
 
   // La grilla de Empleados pinta `active`, no `is_active`, igual que en la app

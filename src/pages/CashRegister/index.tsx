@@ -280,10 +280,9 @@ const CashRegister: React.FC = () => {
       await openCashRegisterContext(Number(openingAmount), '');
       setOpenDialog(false);
       setOpeningAmount('');
-      // Espera un momento para que se actualice el contexto
-      setTimeout(() => {
-        loadRegisterStatus();
-      }, 100);
+      // El efecto que depende de cashRegisterId recarga el estado. La recarga
+      // que habia aqui corria con el cashRegisterId viejo (nulo) y dejaba la
+      // pantalla en "Caja Cerrada" con la caja ya abierta.
     } catch (error: any) {
       toast.error(error.message || 'Error al abrir la caja');
     }
@@ -386,7 +385,7 @@ const CashRegister: React.FC = () => {
       await wailsAuthService.printLastCashRegisterReport(user.id);
       toast.success('Reporte de cierre enviado a imprimir');
     } catch (error: any) {
-      toast.error(error?.message || 'Error al imprimir reporte');
+      toast.info(error?.message || 'Error al imprimir reporte');
     }
   };
 
@@ -397,7 +396,7 @@ const CashRegister: React.FC = () => {
         toast.success('Reporte de caja actual enviado a imprimir');
       }
     } catch (error: any) {
-      toast.error(error?.message || 'Error al imprimir reporte actual');
+      toast.info(error?.message || 'Error al imprimir reporte actual');
     }
   };
 
@@ -462,7 +461,7 @@ const CashRegister: React.FC = () => {
 
       toast.success('Reporte DIAN enviado a imprimir');
     } catch (error: any) {
-      toast.error(error?.message || 'Error al imprimir reporte DIAN');
+      toast.info(error?.message || 'Error al imprimir reporte DIAN');
     } finally {
       setPrintingDianReport(false);
     }

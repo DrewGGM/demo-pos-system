@@ -705,7 +705,7 @@ const Orders: React.FC = () => {
                     {formatMoney(selectedOrder.tax)}
                   </Typography>
                 </Box>
-                {selectedOrder.discount && selectedOrder.discount > 0 && (
+                {(selectedOrder.discount || 0) > 0 && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                     <Box>
                       <Typography variant="body2" color="error">Descuento:</Typography>
