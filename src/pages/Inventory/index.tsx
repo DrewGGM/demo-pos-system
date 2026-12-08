@@ -286,7 +286,7 @@ const InventoryManagement: React.FC = () => {
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <WarningIcon />
-                <Typography color="text.secondary" gutterBottom>
+                <Typography color="inherit" gutterBottom>
                   Stock Bajo
                 </Typography>
               </Box>
@@ -302,7 +302,7 @@ const InventoryManagement: React.FC = () => {
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <TrendingDownIcon />
-                <Typography color="text.secondary" gutterBottom>
+                <Typography color="inherit" gutterBottom>
                   Agotados
                 </Typography>
               </Box>
@@ -316,7 +316,7 @@ const InventoryManagement: React.FC = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Card sx={{ bgcolor: 'success.light' }}>
             <CardContent>
-              <Typography color="text.secondary" gutterBottom>
+              <Typography color="inherit" gutterBottom>
                 Valor Total
               </Typography>
               <Typography variant="h4">
