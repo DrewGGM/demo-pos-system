@@ -2,7 +2,7 @@
 // (antes todo era no-op y los toggles "guardar" mentían). El polling de
 // pagos simula la confirmación automática a los 4 segundos para que el
 // PaymentDialog no quede bloqueado.
-import { getAll, getById, create, update, remove, getStore, setStore } from './mockBackend';
+import { getAll, create, update, remove, getStore, setStore } from './mockBackend';
 
 const CONFIG_KEY = 'bold_config';
 const PENDING_KEY = 'bold_pending_payments';

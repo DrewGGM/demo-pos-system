@@ -24,8 +24,6 @@ import {
   MenuItem,
   Card,
   CardContent,
-  Tabs,
-  Tab,
   Stack,
   Tooltip,
   Alert,
@@ -39,7 +37,6 @@ import {
   Search as SearchIcon,
   TrendingDown as TrendingDownIcon,
   Warning as WarningIcon,
-  CheckCircle as CheckCircleIcon,
   Edit as EditIcon,
 } from '@mui/icons-material';
 import { wailsProductService } from '../../services/wailsProductService';

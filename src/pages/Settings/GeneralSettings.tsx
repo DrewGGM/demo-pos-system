@@ -20,7 +20,6 @@ import {
   CloudSync as CloudSyncIcon,
   Wifi as WifiIcon,
   ViewModule as ViewModuleIcon,
-  Storage as StorageIcon,
   Smartphone as SmartphoneIcon,
   Notifications as NotificationsIcon,
   SmartToy as SmartToyIcon,

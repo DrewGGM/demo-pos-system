@@ -1,4 +1,4 @@
-import { getAll, getById, create, update, remove, getStore, setStore } from './mockBackend';
+import { getAll, getById, create, update, remove } from './mockBackend';
 import { Employee, CashRegister, CashRegisterReport } from '../types/models';
 
 interface LoginResponse {

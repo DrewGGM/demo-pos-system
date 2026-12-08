@@ -198,11 +198,12 @@ const Reports: React.FC = () => {
         start = startOfDay(now);
         end = endOfDay(now);
         break;
-      case 'yesterday':
+      case 'yesterday': {
         const yesterday = subDays(now, 1);
         start = startOfDay(yesterday);
         end = endOfDay(yesterday);
         break;
+      }
       case 'last7days':
         start = startOfDay(subDays(now, 6));
         end = endOfDay(now);

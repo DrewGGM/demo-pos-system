@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Paper,
@@ -39,12 +39,9 @@ import {
   Notifications as NotificationsIcon,
   Security as SecurityIcon,
   Palette as PaletteIcon,
-  Language as LanguageIcon,
-  Storage as StorageIcon,
   ExpandMore as ExpandMoreIcon,
   Edit as EditIcon,
   Save as SaveIcon,
-  QrCode as QrCodeIcon,
   Email as EmailIcon,
   Phone as PhoneIcon,
   LocationOn as LocationIcon,

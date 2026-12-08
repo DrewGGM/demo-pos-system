@@ -468,7 +468,6 @@ const POS: React.FC = () => {
       if (orderTypes.length > 0) {
         setSelectedOrderType(orderTypes[0]);
       }
-    } else {
     }
   }, [selectedTable, orderTypes, currentOrder, orderItems]);
 
@@ -914,8 +913,7 @@ const POS: React.FC = () => {
         }
 
         toast.success('Pedido eliminado y mesa liberada');
-      } else if (!skipDelete && currentOrder?.status === 'paid') {
-      } else if (!skipDelete) {
+      } else if (!skipDelete && currentOrder?.status !== 'paid') {
         toast.info('Orden cancelada');
       }
     } catch (error: any) {
@@ -1147,7 +1145,7 @@ const POS: React.FC = () => {
         payment_methods: paymentData.payment_data || [],
         discount: 0,
         notes: '',
-        employee_id: user?.id!,
+        employee_id: user?.id as number,
         cash_register_id: cashRegisterId!,
         needs_electronic_invoice: paymentData.needsInvoice || false,
         send_email_to_customer: paymentData.sendByEmail || false,

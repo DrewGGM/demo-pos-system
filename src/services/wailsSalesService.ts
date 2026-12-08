@@ -1,4 +1,4 @@
-import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore, localDateKey } from './mockBackend';
+import { getAll, getById, create, update, remove, generateSaleNumber, getStore, setStore, localDateKey } from './mockBackend';
 import { Sale, Customer, PaymentMethod, ProcessSaleData } from '../types/models';
 import { liberarMesaSiQuedaVacia } from '../../wailsjs/go/services/OrderService';
 import { applyOrderInventory } from './demoInventory';

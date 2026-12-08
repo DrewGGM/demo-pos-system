@@ -17,7 +17,7 @@ export const AVISO_DIAN_SIMULADA =
 const CLAVE_CONSECUTIVO = 'fe_consecutivo';
 
 /** Siguiente número de la resolución de ejemplo (FE1, FE2…). */
-export function siguienteNumeroFE(): number {
+function siguienteNumeroFE(): number {
   const n = getStore<number>(CLAVE_CONSECUTIVO, 0) + 1;
   setStore(CLAVE_CONSECUTIVO, n);
   return n;
@@ -27,7 +27,7 @@ export function siguienteNumeroFE(): number {
  * CUFE de ejemplo: 96 caracteres hexadecimales, como el SHA-384 real. Es un
  * hash FNV-1a encadenado de la semilla; no es el CUFE que calcularía la DIAN.
  */
-export function cufeSimulado(semilla: string): string {
+function cufeSimulado(semilla: string): string {
   let h = 0x811c9dc5;
   let salida = '';
   for (let vuelta = 0; salida.length < 96; vuelta++) {

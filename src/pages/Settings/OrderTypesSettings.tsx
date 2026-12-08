@@ -21,7 +21,6 @@ import {
   Switch,
   Chip,
   Grid,
-  InputAdornment,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -38,7 +37,6 @@ import { toast } from 'react-toastify';
 
 import {
   GetAllOrderTypes,
-  GetActiveOrderTypes,
   CreateOrderType,
   UpdateOrderType,
   DeleteOrderType,

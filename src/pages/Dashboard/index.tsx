@@ -15,7 +15,6 @@ import {
   ListItemAvatar,
   Avatar,
   Chip,
-  LinearProgress,
   Alert,
   Divider,
   Skeleton,
@@ -28,7 +27,6 @@ import {
   People as PeopleIcon,
   TableChart as TableIcon,
   Warning as WarningIcon,
-  CheckCircle as CheckIcon,
   Restaurant as RestaurantIcon,
   AttachMoney as MoneyIcon,
   Inventory as InventoryIcon,
@@ -36,38 +34,27 @@ import {
   Refresh as RefreshIcon,
   PointOfSale as POSIcon,
   WifiTethering as ServerIcon,
-  PhoneAndroid as MobileIcon,
   Kitchen as KitchenIcon,
   RestaurantMenu as WaiterIcon,
-  Router as RouterIcon,
   CloudSync as CloudSyncIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth, useDIANMode } from '../../hooks';
 import { usePermissions } from '../../hooks';
-import { useConfirm } from '../../contexts/ConfirmContext';
 import { wailsDashboardService } from '../../services/wailsDashboardService';
 import { wailsWebSocketService, WebSocketStatus } from '../../services/wailsWebSocketService';
 import { wailsGoogleSheetsService } from '../../services/wailsGoogleSheetsService';
 import { showSuccess, showError } from '../../utils/toastUtils';
-import { getStatusColor, getStatusLabel, getStatusChipColor } from '../../utils/statusUtils';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
-  LineChart,
-  Line,
   AreaChart,
   Area,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
 
 import { formatMoney, formatQuantity } from '../../utils/money';
@@ -89,14 +76,11 @@ interface DashboardStats {
   }>;
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
-
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, cashRegisterId } = useAuth();
   const { isDIANMode } = useDIANMode();
   const { can } = usePermissions();
-  const confirm = useConfirm();
   // Role-aware gating: revenue/financial figures (daily sales, growth, average
   // ticket, the sales chart) are only shown to roles that can view reports.
   // Cashiers/waiters get an operations-focused board instead of the money.
@@ -110,7 +94,6 @@ const Dashboard: React.FC = () => {
   };
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [lowStockProducts, setLowStockProducts] = useState<any[]>([]);
   const [hourlySales, setHourlySales] = useState<any[]>([]);
   const [wsStatus, setWsStatus] = useState<WebSocketStatus | null>(null);
@@ -142,10 +125,6 @@ const Dashboard: React.FC = () => {
       if (dashboardStats) {
         setStats(dashboardStats);
       }
-
-      // Get pending orders
-      const pendingOrdersList = await wailsDashboardService.getPendingOrdersDetails();
-      setRecentOrders(pendingOrdersList || []);
 
       // Get low stock products
       const lowStockList = await wailsDashboardService.getLowStockProducts();

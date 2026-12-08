@@ -20,7 +20,6 @@ import {
   Chip,
   Stack,
   IconButton,
-  Tooltip,
   List,
   ListItem,
   ListItemText,
@@ -52,9 +51,8 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   wailsRappiService,
   RappiConfig,
-  RappiConfigClass,
   TestConnectionResponse,
-  ConnectionStatus
+  ConnectionStatus,
 } from '../../services/wailsRappiService';
 
 const RappiSettings: React.FC = () => {

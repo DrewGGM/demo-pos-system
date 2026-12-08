@@ -115,10 +115,6 @@ export const wailsDashboardService = {
     return result;
   },
 
-  async getPendingOrdersDetails(): Promise<any[]> {
-    return getAll<any>('orders').filter((o: any) => o.status === 'pending' || o.status === 'preparing');
-  },
-
   async getLowStockProducts(): Promise<any[]> {
     return getAll<any>('products').filter(bajoMinimo);
   },

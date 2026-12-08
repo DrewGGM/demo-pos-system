@@ -36,9 +36,7 @@ import {
   Search as SearchIcon,
   Inventory as InventoryIcon,
   Category as CategoryIcon,
-  Warning as WarningIcon,
   Upload as UploadIcon,
-  QrCode as QrCodeIcon,
   Refresh as RefreshIcon,
   AddCircleOutline as ModifierIcon,
   Close as CloseIcon,
@@ -61,7 +59,7 @@ import {
   setSelectedCategory,
   setSearchQuery,
 } from '../../store/slices/productsSlice';
-import { Product, Category, Ingredient, ProductIngredient } from '../../types/models';
+import { Product, Category, Ingredient } from '../../types/models';
 import { useDemoFeature } from '../../hooks/useDemoFeature';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';

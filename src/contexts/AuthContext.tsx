@@ -42,11 +42,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             localStorage.removeItem('token');
           }
         }
-      } catch (error: any) {
-        // Clear token if database not initialized (first run) or any other error
-        if (error?.message?.includes('database not initialized') ||
-            error?.message?.includes('invalid memory address')) {
-        }
+      } catch {
         localStorage.removeItem('token');
       } finally {
         setLoading(false);

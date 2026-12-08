@@ -45,7 +45,7 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '../../store';
 import { fetchProducts, fetchCategories } from '../../store/slices/productsSlice';
-import { Combo, ComboItem, Product, Category } from '../../types/models';
+import { Combo, ComboItem } from '../../types/models';
 import { wailsComboService } from '../../services/wailsComboService';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';

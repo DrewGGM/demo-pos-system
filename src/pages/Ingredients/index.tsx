@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Box,
-  Grid,
   Paper,
   Typography,
   Button,
@@ -18,7 +17,6 @@ import {
   TableHead,
   TableRow,
   Chip,
-  Fab,
   FormControl,
   InputLabel,
   Select,
@@ -26,8 +24,6 @@ import {
   Switch,
   FormControlLabel,
   InputAdornment,
-  Card,
-  CardContent,
   Alert,
 } from '@mui/material';
 import {
@@ -37,7 +33,6 @@ import {
   Search as SearchIcon,
   Inventory as InventoryIcon,
   Warning as WarningIcon,
-  Refresh as RefreshIcon,
   History as HistoryIcon,
   TrendingUp as TrendingUpIcon,
   TrendingDown as TrendingDownIcon,

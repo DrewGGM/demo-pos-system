@@ -60,7 +60,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 // pantalla en espanol para Colombia, "12/03/2026" se lee como 12 de marzo y se
 // interpreta como 3 de diciembre. Con `es` el formato pasa a DD/MM/YYYY.
 import { es as localeEs } from 'date-fns/locale';
-import { format, startOfDay, endOfDay } from 'date-fns';
+import { format } from 'date-fns';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '../../store';
 import {

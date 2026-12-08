@@ -318,7 +318,7 @@ const SEED_RESTAURANT_CONFIG = {
 const VERSION_DATOS = '3'
 const CLAVE_VERSION = STORAGE_PREFIX + 'version_datos'
 /** Si esta puesta, la demo se siembra sin ventas ni cajas de ejemplo. */
-export const CLAVE_SIN_EJEMPLOS = STORAGE_PREFIX + 'sin_ejemplos'
+const CLAVE_SIN_EJEMPLOS = STORAGE_PREFIX + 'sin_ejemplos'
 
 export function initDemoData() {
   if (localStorage.getItem(CLAVE_VERSION) === VERSION_DATOS) return

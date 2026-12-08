@@ -9,7 +9,10 @@ el equipo de quien la usa y en ningún otro sitio.
 
 ## Entrar
 
-- Usuario **admin** / contraseña **admin** (o PIN **12345**)
+La pantalla de ingreso trae dos botones: **Entrar como administrador** y
+**Entrar como cajero**. A mano:
+
+- Administrador: **admin** / **admin** (o PIN **12345**)
 - Cajero: **cajero** / **cajero** (PIN **11111**)
 
 ## Qué funciona
@@ -61,7 +64,11 @@ igual que hace la licencia en la app real.
 
 Todo lo que necesita hardware, red o un backend:
 
-- Facturación electrónica DIAN real (el panel se ve; no emite)
+- Facturación electrónica DIAN real. La demo la **simula**: una venta con
+  «Factura Electrónica» queda en «Validando...» y a los 3 segundos en
+  «Aceptada», con número FE y un CUFE de ejemplo, como en la app real; el
+  detalle de la respuesta avisa que es una DIAN simulada y nada sale del
+  navegador (`src/services/demoDian.ts`)
 - Impresión térmica, balanzas, datáfonos (Bold/TEF), cajón monedero
 - Integraciones externas: Rappi, Google Sheets, MCP (IA)
 - Multi-caja / multi-sede por LAN, túneles, WebSocket con cocina
@@ -76,22 +83,35 @@ configuración en `localStorage` y no salen a internet.
 
 ## Datos de ejemplo
 
-Restaurante colombiano completo: 16 productos con costo, 5 categorías, 3 grupos
-de modificadores, **25 insumos**, **41 líneas de receta**, **3 combos**, 20
-mesas en 4 áreas, 5 métodos de pago, 2 empleados y una caja abierta con
-$200.000.
+Un restaurante de Armenia con nombre, NIT y correos de ejemplo: 18 productos
+con costo (dos por peso), 5 categorías, 3 grupos de modificadores, 25 insumos,
+41 líneas de receta, 3 combos, 20 mesas en 4 áreas, 5 métodos de pago, 2
+empleados y 8 clientes. Las marcas del catálogo son inventadas.
+
+En la primera visita la demo siembra además **dos semanas de ventas**
+(`src/services/demoEjemplos.ts`): platos con modificadores, domicilios, pagos
+en efectivo, tarjeta, transferencia y Nequi, algunos pagos divididos, un
+tercio con factura electrónica aceptada, un reembolso total y uno parcial, la
+caja de cada día con su cierre, y cuatro pedidos abiertos en mesas. Se genera
+con semilla fija y fechas relativas a hoy: cada visitante ve lo mismo y las
+gráficas nunca quedan vacías. Las existencias del catálogo son las de hoy; el
+historial no las vuelve a descontar.
 
 Un producto (Cazuela de Mariscos) y un insumo (queso mozzarella) arrancan bajo
 mínimo a propósito, para que las alertas de stock se vean sin provocarlas.
 
-**Para reiniciar:** limpia el `localStorage` del navegador, o borra las claves
-que empiezan por `pos_demo_`.
+**Para reiniciar:** en el botón flotante de planes, «Reiniciar con ejemplos» o
+«Empezar en blanco» (solo el catálogo y una caja abierta). Borrar el
+`localStorage` del sitio equivale a reiniciar con ejemplos.
+
+Cuando cambian los datos sembrados se sube `VERSION_DATOS` en
+`src/services/mockBackend.ts`: quien ya había abierto la demo recibe los datos
+nuevos en su próxima visita.
 
 ## Correr
 
 ```bash
-cd demo-frontend
-npm install
+npm ci
 npm run dev        # http://localhost:3100
 ```
 
@@ -99,6 +119,7 @@ npm run dev        # http://localhost:3100
 
 ```bash
 npm run typecheck  # tsc --noEmit, sin errores
+npm run lint       # eslint, sin errores
 npm run build      # typecheck + bundle en dist/
 ```
 
@@ -107,7 +128,10 @@ CSP y las cabeceras de seguridad que aplica Cloudflare Pages.
 
 ## Pruebas
 
-La batería end-to-end vive en `../e2e/demo` (94 pruebas, Playwright):
+La batería end-to-end vive en el repo de LyrooPOS, en `e2e/demo` (139 pruebas,
+Playwright), con este repo como submódulo `demo-frontend`. Corre sobre la demo
+en blanco: su `resetDemo` pone la marca `pos_demo_sin_ejemplos` antes de
+recargar, para que cada prueba cuente solo sus propias ventas.
 
 ```bash
 cd ../e2e
@@ -123,11 +147,29 @@ Los componentes, páginas, estilos y lógica de negocio son los mismos de la app
 de escritorio. Lo único que cambia es la capa de datos: los servicios IPC de
 Wails están reemplazados por mocks sobre `localStorage`.
 
-- `src/services/mockBackend.ts` — almacén y datos de ejemplo
+- `src/services/mockBackend.ts` — almacén, catálogo sembrado y reinicio
+- `src/services/demoEjemplos.ts` — historial de ventas y cajas de ejemplo
+- `src/services/demoDian.ts` — la DIAN simulada
+- `src/utils/money.ts` — formato de pesos, cantidades y porcentajes
 - `src/services/demoInventory.ts` — motor de inventario y recetas
 - `src/services/wails*Service.ts` — un mock por servicio
 - `wailsjs/go/services/*.ts` — los bindings de Go, reimplementados en TS
 
+## Despliegue
+
+Cloudflare Pages conectado a este repositorio (proyecto
+`demo-pos-system-drew`, dominio `demo-pos-system.lyroo.com.co`): cada push a
+`main` publica la demo; las ramas generan vistas previas. Comando de build
+`npm run build`, carpeta `dist`.
+
+## Créditos de imágenes
+
+- `src/assets/products/gaseosa.jpg`: «Free coke ice glass black», rawpixel,
+  dominio público (CC0 1.0),
+  https://www.rawpixel.com/image/5918669 — recortada a 400×300.
+- Las demás fotos de `src/assets/products/` vienen del commit inicial de la
+  demo y no tienen la fuente anotada.
+
 ## Versión completa
 
-📧 **contact@lyroo.com.co** · [Releases](../../releases)
+[lyroo.com.co](https://lyroo.com.co) · hola@lyroo.com.co · [Releases](../../releases)

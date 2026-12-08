@@ -1,4 +1,4 @@
-import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore } from './mockBackend';
+import { getStore, setStore } from './mockBackend';
 
 type AnyObject = Record<string, any>;
 

@@ -17,13 +17,11 @@ import {
   Radio,
   InputAdornment,
   Alert,
-  Chip,
   List,
   ListItem,
   ListItemText,
   ListItemSecondaryAction,
   IconButton,
-  Collapse,
 } from '@mui/material';
 import {
   Payment as PaymentIcon,
@@ -32,7 +30,6 @@ import {
   QrCode as QRIcon,
   Delete as DeleteIcon,
   Receipt as ReceiptIcon,
-  Email as EmailIcon,
   CameraAlt as CameraIcon,
   FileUpload as UploadIcon,
   Close as CloseIcon,

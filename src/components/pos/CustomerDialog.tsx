@@ -32,7 +32,6 @@ import {
   Clear as ClearIcon,
   Add as AddIcon,
   Edit as EditIcon,
-  History as HistoryIcon,
   Print as PrintIcon,
 } from '@mui/icons-material';
 import { Customer } from '../../types/models';

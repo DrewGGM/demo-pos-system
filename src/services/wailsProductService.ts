@@ -1,4 +1,4 @@
-import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore, idsDeModificadores } from './mockBackend';
+import { getAll, getById, create, update, remove, setStore, idsDeModificadores } from './mockBackend';
 import { Product, Category, ModifierGroup, Modifier } from '../types/models';
 import { leerEtiquetaDePeso, variantesDeGTIN, gtinValido } from '../utils/barcode';
 
