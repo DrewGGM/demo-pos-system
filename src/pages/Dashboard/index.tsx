@@ -57,7 +57,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 
-import { formatMoney, formatQuantity } from '../../utils/money';
+import { formatMoney, formatPercent, formatQuantity } from '../../utils/money';
 interface DashboardStats {
   today_sales: number;
   today_sales_count: number;
@@ -195,7 +195,7 @@ const Dashboard: React.FC = () => {
                 sx={{ fontWeight: 700 }}
                 color={trend > 0 ? 'success.main' : 'error.main'}
               >
-                {Math.abs(trend)}%
+                {formatPercent(Math.abs(trend))}
               </Typography>
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
