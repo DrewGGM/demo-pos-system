@@ -66,7 +66,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const register = await wailsAuthService.getOpenCashRegister(response.employee.id!);
       if (register && register.id) {
         setCashRegisterId(register.id);
-        toast.info(`Caja abierta: ${register.opening_amount}`, { toastId: 'cash-register-open' });
+        toast.info(`Caja abierta con ${formatMoney(register.opening_amount)}`, { toastId: 'cash-register-open' });
       } else {
         toast.warning('No hay caja abierta. Por favor abra la caja para realizar ventas.', { toastId: 'cash-register-warning' });
       }
@@ -88,7 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const register = await wailsAuthService.getOpenCashRegister(response.employee.id!);
       if (register && register.id) {
         setCashRegisterId(register.id);
-        toast.info(`Caja abierta: ${register.opening_amount}`, { toastId: 'cash-register-open' });
+        toast.info(`Caja abierta con ${formatMoney(register.opening_amount)}`, { toastId: 'cash-register-open' });
       } else {
         toast.warning('No hay caja abierta. Por favor abra la caja para realizar ventas.', { toastId: 'cash-register-warning' });
       }

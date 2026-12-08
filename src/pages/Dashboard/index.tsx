@@ -282,7 +282,7 @@ const Dashboard: React.FC = () => {
               />
             )}
           </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, textTransform: 'capitalize' }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, '&::first-letter': { textTransform: 'uppercase' } }}>
             {format(new Date(), "EEEE, d 'de' MMMM 'de' yyyy", { locale: es })}
           </Typography>
         </Box>

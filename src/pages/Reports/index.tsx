@@ -51,7 +51,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { format, startOfMonth, endOfMonth, subDays, startOfDay, endOfDay } from 'date-fns';
+import { format, parseISO, startOfMonth, endOfMonth, subDays, startOfDay, endOfDay } from 'date-fns';
 import { wailsReportsService } from '../../services/wailsReportsService';
 import { toast } from 'react-toastify';
 import { ArrowBack as ArrowBackIcon, ArrowForward as ArrowForwardIcon } from '@mui/icons-material';
@@ -131,7 +131,7 @@ const Reports: React.FC = () => {
         setStats({
           totalSales: salesReport.total_sales || 0,
           totalOrders: salesReport.number_of_sales || 0,
-          averageTicket: salesReport.average_sale || 0,
+          averageTicket: Math.round(salesReport.average_sale || 0),
           totalCustomers: custStats?.total_customers || 0,
           totalProductsSold: totalProductsSold,
           growth: salesMetric?.growth_percent || 0,
@@ -310,17 +310,17 @@ const Reports: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
                 {trend > 0 ? (
                   <TrendingUpIcon sx={{ color: 'success.main', fontSize: 16 }} />
-                ) : (
+                ) : trend < 0 ? (
                   <TrendingDownIcon sx={{ color: 'error.main', fontSize: 16 }} />
-                )}
+                ) : null}
                 <Typography
                   variant="caption"
                   sx={{
-                    color: trend > 0 ? 'success.main' : 'error.main',
+                    color: trend > 0 ? 'success.main' : trend < 0 ? 'error.main' : 'text.secondary',
                     ml: 0.5,
                   }}
                 >
-                  {Math.abs(trend)}%
+                  {formatPercent(Math.abs(trend))} vs. período anterior
                 </Typography>
               </Box>
             )}
@@ -709,22 +709,27 @@ const Reports: React.FC = () => {
                 <ResponsiveContainer width="100%" height={300}>
                   <LineChart data={salesData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" />
-                    <YAxis yAxisId="left" />
-                    <YAxis yAxisId="right" orientation="right" />
-                    <Tooltip />
+                    <XAxis dataKey="date" tickFormatter={(d: string) => format(parseISO(d), 'd MMM', { locale: localeEs })} />
+                    <YAxis yAxisId="left" width={96} tickFormatter={(v: number) => formatMoney(v)} />
+                    <YAxis yAxisId="right" orientation="right" allowDecimals={false} />
+                    <Tooltip
+                      labelFormatter={(d: string) => format(parseISO(d), "EEEE d 'de' MMMM", { locale: localeEs })}
+                      formatter={(value: any, name: any) => (name === 'Ventas' ? formatMoney(Number(value)) : value)}
+                    />
                     <Legend />
                     <Line
                       type="monotone"
                       dataKey="sales"
-                      stroke="#8884d8"
-                      name="Ventas ($)"
+                      stroke="#542EB1"
+                      strokeWidth={2}
+                      name="Ventas"
                       yAxisId="left"
                     />
                     <Line
                       type="monotone"
                       dataKey="orders"
-                      stroke="#82ca9d"
+                      stroke="#10B981"
+                      strokeWidth={2}
                       name="Órdenes"
                       yAxisId="right"
                     />
