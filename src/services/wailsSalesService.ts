@@ -1,7 +1,8 @@
-import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore } from './mockBackend';
+import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore, localDateKey } from './mockBackend';
 import { Sale, Customer, PaymentMethod, ProcessSaleData } from '../types/models';
 import { liberarMesaSiQuedaVacia } from '../../wailsjs/go/services/OrderService';
 import { applyOrderInventory } from './demoInventory';
+import { facturaEnValidacion, resolverFacturasPendientes } from './demoDian';
 
 // DIAN Closing Report Types
 export interface CategorySalesDetail {
@@ -95,6 +96,13 @@ export interface DIANClosingReport {
   total_sales: number;
   total_adjustments: number;
   grand_total: number;
+}
+
+/** Las ventas, con las facturas que la DIAN simulada ya contesto. */
+function leerVentas(): any[] {
+  const ventas = getAll<any>('sales');
+  if (resolverFacturasPendientes(ventas)) setStore('sales', ventas);
+  return ventas;
 }
 
 class WailsSalesService {
@@ -208,6 +216,10 @@ class WailsSalesService {
     const saleIdx = sales.findIndex((s: any) => s.id === created.id);
     if (saleIdx !== -1) {
       sales[saleIdx].payment_details = sales[saleIdx].payment_details.map((pd: any) => ({ ...pd, sale_id: created.id }));
+      // Como en LyrooPOS, la factura electronica sale sola al cobrar.
+      if (sales[saleIdx].needs_electronic_invoice) {
+        sales[saleIdx].electronic_invoice = facturaEnValidacion(sales[saleIdx], now);
+      }
       setStore('sales', sales);
     }
 
@@ -221,17 +233,17 @@ class WailsSalesService {
       liberarMesaSiQuedaVacia(order.table_id, order.id);
     }
 
-    return this._mapSale(created);
+    return this._mapSale(sales[saleIdx] ?? created);
   }
 
   async getSale(id: number): Promise<Sale> {
-    const sale = getById<any>('sales', id);
+    const sale = leerVentas().find((s: any) => s.id === id);
     if (!sale) throw new Error('Error al obtener venta');
     return this._mapSale(sale);
   }
 
   async getSales(): Promise<Sale[]> {
-    return getAll<any>('sales').map((s: any) => this._mapSale(s));
+    return leerVentas().map((s: any) => this._mapSale(s));
   }
 
   /**
@@ -250,7 +262,7 @@ class WailsSalesService {
     const hasta = endDate ? new Date(endDate).getTime() : null;
     const termino = (search || '').trim().toLowerCase();
 
-    const filtradas = getAll<any>('sales').filter((s: any) => {
+    const filtradas = leerVentas().filter((s: any) => {
       const cuando = new Date(s.created_at || 0).getTime();
       if (desde !== null && Number.isFinite(desde) && cuando < desde) return false;
       if (hasta !== null && Number.isFinite(hasta) && cuando > hasta) return false;
@@ -275,46 +287,30 @@ class WailsSalesService {
     };
   }
 
-  // Simula reenvío DIAN: 75% éxito, 25% falla. El estado fe_* queda
-  // grabado en la venta para que la UI muestre badge correcto y permita
-  // reintentos. Antes era no-op completo y el toast "reenviada" mentía.
+  /**
+   * Reenvio a la DIAN simulada. La factura vuelve a "Validando..." con su
+   * mismo numero (o con uno nuevo si nunca se emitio) y queda aceptada al
+   * cumplirse la espera, igual que el primer envio.
+   */
   async resendElectronicInvoice(saleId: number): Promise<void> {
     const sale = getById<any>('sales', saleId);
     if (!sale) throw new Error('Venta no encontrada');
-    const attempts = (sale.fe_attempts || 0) + 1;
-    const succeeded = (sale.id % 4) !== 0; // determinístico
-    if (succeeded) {
-      const cufe = btoa(`${sale.id}-${Date.now()}`).slice(0, 96);
-      update('sales', saleId, {
-        fe_status: 'accepted',
-        fe_attempts: attempts,
-        fe_last_error: '',
-        cufe,
-        electronic_invoice_status: 'sent',
-        electronic_invoice_sent_at: new Date().toISOString(),
-      } as any);
-    } else {
-      update('sales', saleId, {
-        fe_status: 'failed',
-        fe_attempts: attempts,
-        fe_last_error: 'Error simulado de DIAN (modo demo). Reintenta.',
-        electronic_invoice_status: 'failed',
-      } as any);
-      throw new Error('Error simulado de DIAN (modo demo). Reintenta.');
-    }
+    const anterior = sale.electronic_invoice;
+    if (anterior?.status === 'accepted') return;
+    const numero = anterior?.invoice_number ? Number(anterior.invoice_number) : undefined;
+    const factura = facturaEnValidacion(sale, new Date().toISOString(), numero);
+    update<any>('sales', saleId, {
+      electronic_invoice: { ...factura, retry_count: (anterior?.retry_count || 0) + (anterior ? 1 : 0) },
+    });
   }
 
-  // Marca la venta como factura electrónica y dispara un primer envío para
-  // que la UI vea estado de inmediato (mismo comportamiento que el backend).
+  /** Marca la venta como factura electronica y la envia en el acto. */
   async convertToElectronicInvoice(saleId: number): Promise<void> {
     update<any>('sales', saleId, {
       invoice_type: 'electronic',
       needs_electronic_invoice: true,
-      fe_status: 'pending',
     });
-    try {
-      await this.resendElectronicInvoice(saleId);
-    } catch { /* el caller verá el estado en la venta */ }
+    await this.resendElectronicInvoice(saleId);
   }
 
   async getSalesReport(startDate?: string, endDate?: string): Promise<any> {
@@ -336,19 +332,11 @@ class WailsSalesService {
     const products = getAll<any>('products');
     const categories = getAll<any>('categories');
 
-    // created_at es ISO con hora. El filtro previo usaba ">" contra una
-    // fecha sin hora, lo que excluía todas las ventas hechas el último día
-    // del rango. Comparamos la parte YYYY-MM-DD local para que el rango
+    // created_at es ISO con hora: se compara su dia local para que el rango
     // sea inclusivo en ambos extremos.
-    const dayKey = (iso: string | undefined): string => {
-      if (!iso) return '';
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return '';
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
     const filtered = sales.filter((s: any) => {
       if (s.status === 'refunded') return false;
-      const d = dayKey(s.created_at);
+      const d = localDateKey(s.created_at);
       if (startDate && d < startDate) return false;
       if (endDate && d > endDate) return false;
       return true;
@@ -532,9 +520,9 @@ class WailsSalesService {
 
   // Additional methods for Redux slices
   async getTodaySales(): Promise<Sale[]> {
-    const today = new Date().toISOString().split('T')[0];
-    return getAll<any>('sales')
-      .filter((s: any) => s.created_at?.startsWith(today))
+    const today = localDateKey(new Date());
+    return leerVentas()
+      .filter((s: any) => localDateKey(s.created_at) === today)
       .map((s: any) => this._mapSale(s));
   }
 

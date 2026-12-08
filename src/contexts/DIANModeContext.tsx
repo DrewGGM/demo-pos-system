@@ -3,6 +3,7 @@ import { DIANConfig } from '../types/models';
 import { wailsConfigService } from '../services/wailsConfigService';
 import { getCurrentDemoPlan, DEMO_PLAN_CHANGED_EVENT } from '../services/demoPlans';
 
+import { PREFIJO_FE } from '../services/demoDian';
 interface DIANModeContextType {
   isDIANMode: boolean;
   toggleDIANMode: () => void;
@@ -27,19 +28,20 @@ interface DIANModeProviderProps {
   children: ReactNode;
 }
 
-// Demo: when the active plan licenses dian_invoicing we synthesize a DIAN
-// config that looks fully provisioned, so the rest of the app behaves as if
-// electronic invoicing were live (consecutivos, CUFE, etc.).
+// Demo: si el plan incluye facturacion electronica se arma una configuracion
+// DIAN completa para que la app se comporte como con la DIAN activa (la
+// respuesta la da services/demoDian). Sin api_url: no hay panel de
+// facturacion al que enlazar, y el dominio que tenia antes no existe.
 const DEMO_DIAN_CONFIG: DIANConfig = {
   id: 1,
   is_enabled: true,
-  api_url: 'https://api.dian.demo.lyroo.com.co',
+  api_url: '',
   test_mode: false,
   software_id: 'DEMO-SOFT-001',
   software_pin: 'demo',
   api_token: 'demo-token',
   resolution_number: 'RESOLUCION-DIAN-DEMO-2026',
-  resolution_prefix: 'FE',
+  resolution_prefix: PREFIJO_FE,
   resolution_from: 1,
   resolution_to: 100000,
   resolution_current: 1247,
