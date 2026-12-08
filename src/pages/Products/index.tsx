@@ -81,6 +81,7 @@ import {
   RemoveModifierFromProduct
 } from '../../../wailsjs/go/services/ProductService';
 
+import { formatMoney } from '../../utils/money';
 const Products: React.FC = () => {
   // La venta por peso va con el plan, igual que en la app real va con la
   // licencia: en Esencial el interruptor ni aparece.
@@ -654,7 +655,7 @@ const Products: React.FC = () => {
               </Typography>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, alignItems: 'center' }}>
                 <Typography variant="h6" color="primary">
-                  ${product.price.toLocaleString('es-CO')}
+                  {formatMoney(product.price)}
                 </Typography>
                 {product.track_inventory !== false ? (
                   <Chip
@@ -1240,7 +1241,7 @@ const Products: React.FC = () => {
                               const sign = modifier.price_change >= 0 ? '+' : '';
                               const priceLabel = modifier.price_change === 0
                                 ? ''
-                                : ` (${sign}$${modifier.price_change.toLocaleString('es-CO')})`;
+                                : ` (${sign}${formatMoney(modifier.price_change)})`;
                               return (
                                 <Chip
                                   key={modifier.id}
@@ -1592,7 +1593,7 @@ const Products: React.FC = () => {
                           {modifier.modifier_group?.name || 'Sin grupo'}
                         </Typography>
                         <Typography variant="h6" color={modifier.price_change >= 0 ? 'primary' : 'error'} sx={{ mt: 1 }}>
-                          {modifier.price_change >= 0 ? '+' : ''}${modifier.price_change?.toLocaleString('es-CO')}
+                          {modifier.price_change >= 0 ? '+' : ''}{formatMoney(modifier.price_change)}
                         </Typography>
                       </CardContent>
                       <CardActions>

@@ -19,6 +19,7 @@ import {
 } from '@mui/icons-material';
 import { roundWeightMoney } from '../../utils/weightRounding';
 
+import { formatMoney } from '../../utils/money';
 interface WeightInputDialogProps {
   open: boolean;
   onClose: () => void;
@@ -109,7 +110,7 @@ const WeightInputDialog: React.FC<WeightInputDialogProps> = ({
           <Box>
             <Typography variant="h6">Ingresar Peso</Typography>
             <Typography variant="body2" color="text.secondary">
-              {productName} · ${pricePerKg.toLocaleString('es-CO')}/kg
+              {productName} · {formatMoney(pricePerKg)}/kg
             </Typography>
           </Box>
         </Box>
@@ -124,7 +125,7 @@ const WeightInputDialog: React.FC<WeightInputDialogProps> = ({
             {weight || '0'} <Typography component="span" variant="h5" color="inherit">kg</Typography>
           </Typography>
           <Typography variant="h6" color="inherit" sx={{ mt: 0.5, opacity: 0.85 }}>
-            = ${total.toLocaleString('es-CO')}
+            = {formatMoney(total)}
           </Typography>
         </Paper>
 

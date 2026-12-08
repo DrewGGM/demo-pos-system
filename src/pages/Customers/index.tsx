@@ -44,6 +44,7 @@ import { useDIANMode } from '../../hooks';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import PageHeader from '../../components/PageHeader';
 
+import { formatMoney } from '../../utils/money';
 // Customer statistics (loaded from optimized backend endpoint)
 interface CustomerStatsData {
   total_customers: number;
@@ -273,7 +274,7 @@ const Customers: React.FC = () => {
       width: 120,
       renderCell: (params: GridRenderCellParams) => (
         <Typography variant="body2" fontWeight="bold">
-          ${(params.value || 0).toLocaleString('es-CO')}
+          {formatMoney(params.value)}
         </Typography>
       ),
     },
@@ -365,7 +366,7 @@ const Customers: React.FC = () => {
           <Paper sx={{ p: 2, textAlign: 'center' }}>
             <TrendingUpIcon sx={{ fontSize: 40, color: 'info.main', mb: 1 }} />
             <Typography variant="h4">
-              ${stats.total_spent.toLocaleString('es-CO')}
+              {formatMoney(stats.total_spent)}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Ventas Totales
@@ -455,7 +456,7 @@ const Customers: React.FC = () => {
                   </Typography>
                 </Box>
                 <Typography variant="body2" fontWeight="bold" color="primary">
-                  ${(customer.total_spent || 0).toLocaleString('es-CO')}
+                  {formatMoney(customer.total_spent)}
                 </Typography>
               </Box>
             ))}

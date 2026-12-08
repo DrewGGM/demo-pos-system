@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { wailsAuthService } from '../services/wailsAuthService';
 import { Employee } from '../types/models';
 
+import { formatMoney } from '../utils/money';
 interface AuthContextType {
   isAuthenticated: boolean;
   user: Employee | null;
@@ -137,7 +138,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (report.difference !== 0) {
         const differenceType = report.difference > 0 ? 'Sobrante' : 'Faltante';
         const differenceAmount = Math.abs(report.difference);
-        toast.warning(`${differenceType}: $${differenceAmount.toLocaleString('es-CO')}`);
+        toast.warning(`${differenceType}: ${formatMoney(differenceAmount)}`);
       }
       
       toast.success('Caja cerrada exitosamente');

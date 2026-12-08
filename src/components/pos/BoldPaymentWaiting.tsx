@@ -15,6 +15,7 @@ import {
   Cancel as CancelIcon,
 } from '@mui/icons-material';
 
+import { formatMoney } from '../../utils/money';
 interface BoldPaymentWaitingProps {
   open: boolean;
   onClose: () => void;
@@ -142,7 +143,7 @@ const BoldPaymentWaiting: React.FC<BoldPaymentWaitingProps> = ({
           </Box>
 
           <Typography variant="h3" fontWeight="700" sx={{ mb: 2 }}>
-            ${paymentAmount.toLocaleString('es-CO')}
+            {formatMoney(paymentAmount)}
           </Typography>
 
           <Typography variant="h6" sx={{ mb: 1, opacity: 0.9 }}>

@@ -74,6 +74,7 @@ import { es as localeEs } from 'date-fns/locale';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
+import { formatMoney } from '../../utils/money';
 // ---------------------------------------------------------------------------
 // Types mirroring Go models / service return types
 // ---------------------------------------------------------------------------
@@ -183,9 +184,6 @@ interface CreateEntryRequest {
 // ---------------------------------------------------------------------------
 
 const svc = () => import('../../../wailsjs/go/services/AccountingService');
-
-const fmtCOP = (n: number) =>
-  n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
 
 const classLabel: Record<number, string> = {
   1: 'Activo',
@@ -675,7 +673,7 @@ const JournalEntries: React.FC = () => {
                   <TableCell>{e.date?.split('T')[0]}</TableCell>
                   <TableCell>{e.description}</TableCell>
                   <TableCell>{e.reference}</TableCell>
-                  <TableCell align="right">{fmtCOP(e.total_debit)}</TableCell>
+                  <TableCell align="right">{formatMoney(e.total_debit)}</TableCell>
                   <TableCell>
                     <Chip
                       label={e.status === 'active' ? 'Activo' : 'Anulado'}
@@ -718,8 +716,8 @@ const JournalEntries: React.FC = () => {
                               <TableRow key={idx}>
                                 <TableCell>{l.account?.code || l.account_id}</TableCell>
                                 <TableCell>{l.account?.name || ''}</TableCell>
-                                <TableCell align="right">{l.debit > 0 ? fmtCOP(l.debit) : ''}</TableCell>
-                                <TableCell align="right">{l.credit > 0 ? fmtCOP(l.credit) : ''}</TableCell>
+                                <TableCell align="right">{l.debit > 0 ? formatMoney(l.debit) : ''}</TableCell>
+                                <TableCell align="right">{l.credit > 0 ? formatMoney(l.credit) : ''}</TableCell>
                                 <TableCell>{l.notes}</TableCell>
                               </TableRow>
                             ))}
@@ -866,13 +864,13 @@ const JournalEntries: React.FC = () => {
           {/* Totals */}
           <Box sx={{ display: 'flex', gap: 3, justifyContent: 'flex-end', alignItems: 'center' }}>
             <Typography variant="body2">
-              <strong>Total Debito:</strong> {fmtCOP(totalDebit)}
+              <strong>Total Debito:</strong> {formatMoney(totalDebit)}
             </Typography>
             <Typography variant="body2">
-              <strong>Total Credito:</strong> {fmtCOP(totalCredit)}
+              <strong>Total Credito:</strong> {formatMoney(totalCredit)}
             </Typography>
             <Typography variant="body2" color={isBalanced ? 'success.main' : 'error.main'} fontWeight="bold">
-              Diferencia: {fmtCOP(diff)}
+              Diferencia: {formatMoney(diff)}
             </Typography>
           </Box>
 
@@ -1002,10 +1000,10 @@ const GeneralLedger: React.FC = () => {
               <TableRow key={i} hover>
                 <TableCell>{r.account_code}</TableCell>
                 <TableCell>{r.account_name}</TableCell>
-                <TableCell align="right">{fmtCOP(r.open_balance)}</TableCell>
-                <TableCell align="right">{fmtCOP(r.total_debit)}</TableCell>
-                <TableCell align="right">{fmtCOP(r.total_credit)}</TableCell>
-                <TableCell align="right">{fmtCOP(r.close_balance)}</TableCell>
+                <TableCell align="right">{formatMoney(r.open_balance)}</TableCell>
+                <TableCell align="right">{formatMoney(r.total_debit)}</TableCell>
+                <TableCell align="right">{formatMoney(r.total_credit)}</TableCell>
+                <TableCell align="right">{formatMoney(r.close_balance)}</TableCell>
               </TableRow>
             ))}
             {filtered.length === 0 && !loading && (
@@ -1018,10 +1016,10 @@ const GeneralLedger: React.FC = () => {
             {filtered.length > 0 && (
               <TableRow sx={{ '& td': { fontWeight: 'bold', borderTop: 2 } }}>
                 <TableCell colSpan={2}>TOTALES</TableCell>
-                <TableCell align="right">{fmtCOP(totals.open)}</TableCell>
-                <TableCell align="right">{fmtCOP(totals.debit)}</TableCell>
-                <TableCell align="right">{fmtCOP(totals.credit)}</TableCell>
-                <TableCell align="right">{fmtCOP(totals.close)}</TableCell>
+                <TableCell align="right">{formatMoney(totals.open)}</TableCell>
+                <TableCell align="right">{formatMoney(totals.debit)}</TableCell>
+                <TableCell align="right">{formatMoney(totals.credit)}</TableCell>
+                <TableCell align="right">{formatMoney(totals.close)}</TableCell>
               </TableRow>
             )}
           </TableBody>
@@ -1138,7 +1136,7 @@ const BalanceSheet: React.FC = () => {
       {data && (
         <>
           <Alert severity={balanced ? 'success' : 'error'} sx={{ mb: 2 }}>
-            Activo ({fmtCOP(assets?.subtotal || 0)}) {balanced ? '=' : '!='} Pasivo ({fmtCOP(liabilities?.subtotal || 0)}) + Patrimonio ({fmtCOP(equity?.subtotal || 0)}) = {fmtCOP(equation)}
+            Activo ({formatMoney(assets?.subtotal || 0)}) {balanced ? '=' : '!='} Pasivo ({formatMoney(liabilities?.subtotal || 0)}) + Patrimonio ({formatMoney(equity?.subtotal || 0)}) = {formatMoney(equation)}
             {!balanced && (
               <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
                 Si la diferencia coincide con un asiento manual reciente, revisa que sus líneas sumen igual en débitos y créditos. La utilidad/pérdida del período ya se incluye automáticamente en Patrimonio.
@@ -1159,12 +1157,12 @@ const BalanceSheet: React.FC = () => {
                         <TableRow key={ai}>
                           <TableCell sx={{ py: 0.5 }}>{acc.code}</TableCell>
                           <TableCell sx={{ py: 0.5 }}>{acc.name}</TableCell>
-                          <TableCell align="right" sx={{ py: 0.5 }}>{fmtCOP(acc.balance)}</TableCell>
+                          <TableCell align="right" sx={{ py: 0.5 }}>{formatMoney(acc.balance)}</TableCell>
                         </TableRow>
                       ))}
                       <TableRow sx={{ '& td': { fontWeight: 'bold', borderTop: 2 } }}>
                         <TableCell colSpan={2}>Subtotal</TableCell>
-                        <TableCell align="right">{fmtCOP(section.subtotal)}</TableCell>
+                        <TableCell align="right">{formatMoney(section.subtotal)}</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>
@@ -1257,12 +1255,12 @@ const IncomeStatement: React.FC = () => {
                     <TableRow key={ai}>
                       <TableCell sx={{ py: 0.5 }}>{acc.code}</TableCell>
                       <TableCell sx={{ py: 0.5 }}>{acc.name}</TableCell>
-                      <TableCell align="right" sx={{ py: 0.5 }}>{fmtCOP(acc.balance)}</TableCell>
+                      <TableCell align="right" sx={{ py: 0.5 }}>{formatMoney(acc.balance)}</TableCell>
                     </TableRow>
                   ))}
                   <TableRow sx={{ '& td': { fontWeight: 'bold', borderTop: 2 } }}>
                     <TableCell colSpan={2}>Subtotal {section!.name}</TableCell>
-                    <TableCell align="right">{fmtCOP(section!.subtotal)}</TableCell>
+                    <TableCell align="right">{formatMoney(section!.subtotal)}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -1271,10 +1269,10 @@ const IncomeStatement: React.FC = () => {
 
           <Alert severity={netProfit >= 0 ? 'success' : 'error'} sx={{ mt: 1 }}>
             <Typography variant="h6" fontWeight="bold">
-              Utilidad Neta: {fmtCOP(netProfit)}
+              Utilidad Neta: {formatMoney(netProfit)}
             </Typography>
             <Typography variant="body2">
-              Ingresos ({fmtCOP(income?.subtotal || 0)}) - Costos ({fmtCOP(costs?.subtotal || 0)}) - Gastos ({fmtCOP(expenses?.subtotal || 0)})
+              Ingresos ({formatMoney(income?.subtotal || 0)}) - Costos ({formatMoney(costs?.subtotal || 0)}) - Gastos ({formatMoney(expenses?.subtotal || 0)})
             </Typography>
           </Alert>
         </>
@@ -1771,7 +1769,7 @@ const Providers: React.FC = () => {
                 </TableCell>
                 <TableCell>{p.phone}</TableCell>
                 <TableCell>{p.product_type}</TableCell>
-                <TableCell align="right">{fmtCOP(p.balance || 0)}</TableCell>
+                <TableCell align="right">{formatMoney(p.balance || 0)}</TableCell>
                 <TableCell align="right">
                   <Tooltip title="Editar">
                     <IconButton size="small" onClick={() => openEdit(p)}>

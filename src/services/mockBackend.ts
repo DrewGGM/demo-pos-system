@@ -569,6 +569,18 @@ export function idsDeModificadores(valor: any): number[] {
   return Array.from(new Set(ids))
 }
 
+/**
+ * Dia LOCAL ("AAAA-MM-DD") de una marca de tiempo ISO. `created_at` se guarda
+ * en UTC: compararlo con `startsWith(hoy)` mandaba a mañana todo lo vendido
+ * despues de las 7 p. m. en Colombia.
+ */
+export function localDateKey(iso: string | Date | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export function getAll<T>(collection: string): T[] {
   return getStore<T[]>(collection, [])
 }

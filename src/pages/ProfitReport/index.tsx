@@ -20,6 +20,7 @@ import { es as localeEs } from 'date-fns/locale';
 import { wailsSalesService } from '../../services/wailsSalesService';
 import { toast } from 'react-toastify';
 
+import { formatMoney, formatPercent } from '../../utils/money';
 interface ProductProfit {
   product_id: number;
   product_name: string;
@@ -37,7 +38,6 @@ interface ProductProfit {
 
 type SortKey = 'product_name' | 'qty_sold' | 'total_revenue' | 'total_cost' | 'total_profit' | 'margin_pct';
 
-const fmt = (n: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(n);
 
 const ProfitReport: React.FC = () => {
   const [products, setProducts] = useState<ProductProfit[]>([]);
@@ -131,7 +131,7 @@ const ProfitReport: React.FC = () => {
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <RevenueIcon color="primary" />
-              <Typography variant="h6">{fmt(totals.revenue)}</Typography>
+              <Typography variant="h6">{formatMoney(totals.revenue)}</Typography>
               <Typography variant="body2" color="text.secondary">Ingresos</Typography>
             </CardContent>
           </Card>
@@ -140,7 +140,7 @@ const ProfitReport: React.FC = () => {
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <CostIcon color="error" />
-              <Typography variant="h6">{fmt(totals.cost)}</Typography>
+              <Typography variant="h6">{formatMoney(totals.cost)}</Typography>
               <Typography variant="body2" color="text.secondary">Costos</Typography>
             </CardContent>
           </Card>
@@ -150,7 +150,7 @@ const ProfitReport: React.FC = () => {
             <CardContent sx={{ textAlign: 'center' }}>
               {totals.profit >= 0 ? <ProfitIcon color="success" /> : <LossIcon color="error" />}
               <Typography variant="h6" color={totals.profit >= 0 ? 'success.main' : 'error.main'}>
-                {fmt(totals.profit)}
+                {formatMoney(totals.profit)}
               </Typography>
               <Typography variant="body2" color="text.secondary">Ganancia Neta</Typography>
             </CardContent>
@@ -160,7 +160,7 @@ const ProfitReport: React.FC = () => {
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <Typography variant="h6" color={totals.margin >= 30 ? 'success.main' : totals.margin >= 15 ? 'warning.main' : 'error.main'}>
-                {totals.margin.toFixed(1)}%
+                {formatPercent(totals.margin)}
               </Typography>
               <Typography variant="body2" color="text.secondary">Margen Global</Typography>
             </CardContent>
@@ -250,23 +250,23 @@ const ProfitReport: React.FC = () => {
               <TableRow key={p.product_id} hover>
                 <TableCell sx={{ fontWeight: 600 }}>{p.product_name}</TableCell>
                 <TableCell><Chip label={p.category_name || 'Sin cat.'} size="small" variant="outlined" /></TableCell>
-                <TableCell align="right">{fmt(p.unit_price)}</TableCell>
+                <TableCell align="right">{formatMoney(p.unit_price)}</TableCell>
                 <TableCell align="right" sx={{ color: p.unit_cost === 0 ? 'text.disabled' : 'inherit' }}>
-                  {p.unit_cost === 0 ? 'Sin costo' : fmt(p.unit_cost)}
+                  {p.unit_cost === 0 ? 'Sin costo' : formatMoney(p.unit_cost)}
                 </TableCell>
                 <TableCell align="right">
                   <Chip
-                    label={`${p.margin_pct.toFixed(1)}%`}
+                    label={formatPercent(p.margin_pct)}
                     size="small"
                     color={p.margin_pct >= 40 ? 'success' : p.margin_pct >= 20 ? 'warning' : 'error'}
                     variant="filled"
                   />
                 </TableCell>
                 <TableCell align="right">{p.qty_sold}</TableCell>
-                <TableCell align="right">{fmt(p.total_revenue)}</TableCell>
-                <TableCell align="right">{fmt(p.total_cost)}</TableCell>
+                <TableCell align="right">{formatMoney(p.total_revenue)}</TableCell>
+                <TableCell align="right">{formatMoney(p.total_cost)}</TableCell>
                 <TableCell align="right" sx={{ fontWeight: 700, color: p.total_profit >= 0 ? 'success.main' : 'error.main' }}>
-                  {fmt(p.total_profit)}
+                  {formatMoney(p.total_profit)}
                 </TableCell>
               </TableRow>
             ))}

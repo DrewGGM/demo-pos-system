@@ -1,4 +1,4 @@
-import { getAll } from './mockBackend';
+import { getAll, localDateKey } from './mockBackend';
 
 export interface SalesReport {
   period: string;
@@ -74,18 +74,6 @@ export interface EmployeePerformance {
   number_of_sales: number;
   average_sale: number;
   total_items: number;
-}
-
-// Convierte un ISO string a "YYYY-MM-DD" en local time (no UTC) para que las
-// ventas de hoy aparezcan en el rango "hoy" sin importar la zona horaria.
-function localDateKey(iso: string | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
 }
 
 /** Ventas de una marca frente al periodo anterior. */

@@ -17,6 +17,7 @@ import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import { wailsReportsService } from '../../services/wailsReportsService';
 import { wailsProductService } from '../../services/wailsProductService';
 
+import { formatMoney, formatPercent } from '../../utils/money';
 interface Props {
   desde: string;   // AAAA-MM-DD
   hasta: string;   // AAAA-MM-DD
@@ -37,7 +38,6 @@ interface Informe {
   productos_distintos: number; truncado: boolean;
 }
 
-const money = (v: number) => `$${Math.round(v || 0).toLocaleString('es-CO')}`;
 
 export default function InformePorMarcas({ desde, hasta, onlyElectronic }: Props) {
   const [cargando, setCargando] = useState(false);
@@ -112,10 +112,10 @@ export default function InformePorMarcas({ desde, hasta, onlyElectronic }: Props
                   onClick={() => setMarca(marca === m.brand ? '' : m.brand)}>
                   <TableCell>{m.brand}</TableCell>
                   <TableCell align="right">{Math.round(m.units).toLocaleString('es-CO')}</TableCell>
-                  <TableCell align="right"><strong>{money(m.current_sales)}</strong></TableCell>
+                  <TableCell align="right"><strong>{formatMoney(m.current_sales)}</strong></TableCell>
                   <TableCell align="right">
                     <Typography variant="caption" color="text.secondary">
-                      {money(m.previous_sales)}
+                      {formatMoney(m.previous_sales)}
                     </Typography>
                   </TableCell>
                   <TableCell align="right">
@@ -124,7 +124,7 @@ export default function InformePorMarcas({ desde, hasta, onlyElectronic }: Props
                         size="small"
                         color={m.growth_percent >= 0 ? 'success' : 'error'}
                         icon={m.growth_percent >= 0 ? <TrendingUpIcon /> : <TrendingDownIcon />}
-                        label={`${m.growth_percent >= 0 ? '+' : ''}${m.growth_percent.toFixed(0)}%`}
+                        label={`${m.growth_percent >= 0 ? '+' : ''}${formatPercent(m.growth_percent, 0)}`}
                       />
                     ) : (
                       <Typography variant="caption" color="text.secondary">nuevo</Typography>
@@ -182,7 +182,7 @@ export default function InformePorMarcas({ desde, hasta, onlyElectronic }: Props
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1.5 }}>
             <Chip label={`${informe.productos_distintos} productos`} />
             <Chip label={`${Math.round(informe.total_unidades).toLocaleString('es-CO')} unidades`} />
-            <Chip color="primary" label={`Total ${money(informe.total_venta)}`} />
+            <Chip color="primary" label={`Total ${formatMoney(informe.total_venta)}`} />
           </Box>
         )}
 
@@ -209,7 +209,7 @@ export default function InformePorMarcas({ desde, hasta, onlyElectronic }: Props
                     <TableCell><Typography variant="caption">{f.marca}</Typography></TableCell>
                     <TableCell><Typography variant="caption">{f.categoria}</Typography></TableCell>
                     <TableCell align="right">{Math.round(f.unidades).toLocaleString('es-CO')}</TableCell>
-                    <TableCell align="right"><strong>{money(f.total_venta)}</strong></TableCell>
+                    <TableCell align="right"><strong>{formatMoney(f.total_venta)}</strong></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

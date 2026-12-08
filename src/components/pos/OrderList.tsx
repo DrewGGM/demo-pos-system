@@ -21,6 +21,7 @@ import {
 } from '@mui/icons-material';
 import { OrderItem } from '../../types/models';
 
+import { formatMoney } from '../../utils/money';
 interface OrderListProps {
   items: OrderItem[];
   onUpdateQuantity: (itemId: number, quantity: number) => void;
@@ -68,7 +69,7 @@ const OrderList: React.FC<OrderListProps> = ({
                 {item.product?.name}
               </Typography>
               <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                ${(item.subtotal || 0).toLocaleString('es-CO')}
+                {formatMoney(item.subtotal)}
               </Typography>
             </Box>
 
@@ -106,7 +107,7 @@ const OrderList: React.FC<OrderListProps> = ({
                 color="text.secondary"
                 sx={{ flex: 1, ml: 0.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
               >
-                ${(item.unit_price || 0).toLocaleString('es-CO')} c/u
+                {formatMoney(item.unit_price)} c/u
               </Typography>
 
               {editable && (
@@ -157,8 +158,8 @@ const OrderList: React.FC<OrderListProps> = ({
                   const totalChange = mod.price_change * modQty;
                   const qtyLabel = modQty > 1 ? ` x${modQty}` : '';
                   const priceLabel = totalChange > 0
-                    ? ` +$${totalChange.toLocaleString('es-CO')}`
-                    : (totalChange < 0 ? ` -$${Math.abs(totalChange).toLocaleString('es-CO')}` : '');
+                    ? ` +${formatMoney(totalChange)}`
+                    : (totalChange < 0 ? ` -${formatMoney(Math.abs(totalChange))}` : '');
                   return (
                     <Chip
                       key={idx}

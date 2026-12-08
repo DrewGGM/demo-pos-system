@@ -469,7 +469,7 @@ const BoldSettings: React.FC = () => {
             {config.last_sync_at && (
               <Box sx={{ mt: 3 }}>
                 <Typography variant="caption" color="text.secondary">
-                  Última sincronización: {new Date(config.last_sync_at as any).toLocaleString()}
+                  Última sincronización: {new Date(config.last_sync_at as any).toLocaleString('es-CO')}
                 </Typography>
                 {config.last_sync_status === 'success' && (
                   <Chip

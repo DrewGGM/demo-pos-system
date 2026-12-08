@@ -58,6 +58,7 @@ import { Table, TableArea } from '../../types/models';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
+import { formatMoney } from '../../utils/money';
 // --- Grid Layout Types ---
 
 interface TableGridLayout {
@@ -689,7 +690,7 @@ const Tables: React.FC = () => {
         {/* Order total badge for occupied tables */}
         {table.status === 'occupied' && orderTotal != null && (
           <Chip
-            label={`$${orderTotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+            label={formatMoney(orderTotal)}
             size="small"
             sx={{
               mt: 0.5,
@@ -1398,7 +1399,7 @@ const Tables: React.FC = () => {
               )}
               {detailTable.current_order && (
                 <Typography variant="body2">
-                  <strong>Orden:</strong> ${detailTable.current_order.total?.toLocaleString('es-CO') || '0'}
+                  <strong>Orden:</strong> {formatMoney(detailTable.current_order.total)}
                 </Typography>
               )}
             </Box>

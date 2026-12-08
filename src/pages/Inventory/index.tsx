@@ -47,6 +47,7 @@ import { GetInventoryMovements } from '../../../wailsjs/go/services/ProductServi
 import { Product, InventoryMovement } from '../../types/models';
 import { toast } from 'react-toastify';
 
+import { formatMoney } from '../../utils/money';
 interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -322,7 +323,7 @@ const InventoryManagement: React.FC = () => {
                 Valor Total
               </Typography>
               <Typography variant="h4">
-                ${stats.total_value.toLocaleString()}
+                {formatMoney(stats.total_value)}
               </Typography>
               <Typography variant="caption">
                 Inventario valorizado
@@ -423,7 +424,7 @@ const InventoryManagement: React.FC = () => {
                     </TableCell>
                     <TableCell align="center">
                       <Typography variant="body2">
-                        {product.track_inventory === false ? '-' : `$${inventoryValue.toLocaleString()}`}
+                        {product.track_inventory === false ? '-' : formatMoney(inventoryValue)}
                       </Typography>
                     </TableCell>
                     <TableCell align="center">
