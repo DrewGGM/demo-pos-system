@@ -25,8 +25,15 @@ function reportStockWarnings(warnings: string[]) {
  * configurado y ademas rechaza el cobro si el frontend se desvia mas de $1;
  * aqui basta con redondear igual que el carrito.
  */
-function importeDeRenglon(productId: number, unitPrice: number, qty: number): number {
-  const bruto = unitPrice * qty;
+function importeDeRenglon(productId: number, unitPrice: number, qty: number, modificadores: any[] = []): number {
+  // Los recargos de los modificadores van por unidad de modificador y por
+  // unidad del renglon, como lineSubtotal en app/services/order_totals.go.
+  // Sin ellos la orden guardaba $32.000 por una Bandeja con queso extra que
+  // el carrito cobraba a $35.000, y la venta registraba $3.000 de "cambio".
+  const recargos = modificadores.reduce(
+    (suma: number, m: any) => suma + (m?.price_change || 0) * (m?.quantity > 0 ? m.quantity : 1), 0
+  );
+  const bruto = (unitPrice + recargos) * qty;
   const producto = getById<any>('products', productId);
   if (producto?.sold_by_weight !== true) return bruto;
   const modo = getStore<any>('restaurant_config', {})?.weight_rounding_mode;
@@ -104,7 +111,7 @@ export async function CreateOrder(order: any) {
   const items = crudos.map((item: any, idx: number) => {
     const unitPrice = item.unit_price || item.price || 0;
     const qty = item.quantity || 1;
-    const subtotal = importeDeRenglon(item.product_id, unitPrice, qty);
+    const subtotal = importeDeRenglon(item.product_id, unitPrice, qty, item.modifiers);
     // IVA incluido en el precio — Colombia: el precio de carta ya lo lleva
     // dentro, asi que se extrae, no se suma.
     const tax = impuestoIncluido(subtotal, tarifaDeProducto(item.product_id));
@@ -201,7 +208,7 @@ export async function UpdateOrder(order: any) {
   const items = crudos.map((item: any, idx: number) => {
     const unitPrice = item.unit_price || item.price || 0;
     const qty = item.quantity || 1;
-    const subtotal = importeDeRenglon(item.product_id, unitPrice, qty);
+    const subtotal = importeDeRenglon(item.product_id, unitPrice, qty, item.modifiers);
     const tax = impuestoIncluido(subtotal, tarifaDeProducto(item.product_id));
     return {
       id: item.id || Date.now() + idx,
