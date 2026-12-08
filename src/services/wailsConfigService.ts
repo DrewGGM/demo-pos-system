@@ -106,10 +106,13 @@ export const wailsConfigService = {
   },
 
   async getUITheme(): Promise<any> {
+    // Sin tema guardado, el violeta de Lyroo (DEFAULT_SETTINGS de
+    // ThemeContext). El valor anterior no traía preset_id y ThemeContext lo
+    // traducía al azul medio segundo después de pintar el violeta.
     return getStore<any>('ui_theme', {
-      primary_color: '#1976d2',
-      secondary_color: '#dc004e',
+      preset_id: 'lyroo',
       mode: 'light',
+      border_radius: 12,
     });
   },
 
