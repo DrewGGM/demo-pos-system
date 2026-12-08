@@ -1,12 +1,11 @@
-// Demo plan catalog. Mirrors the public Lyroo website pricing
-// (https://lyroo.com.co/#precios) so prospects see the same names, prices and
-// inclusions as on marketing material. Each plan maps to a feature set
-// understood by the rest of the app (LicenseService.GetEnabledModules keys),
-// driving sidebar visibility, settings tabs, DIAN simulation, etc.
+// Planes de la demo. Precios y textos = la web (lyroo-website/lib/locales/es.json,
+// "plans"); los modulos de cada plan = las plantillas del servidor de licencias
+// (license-server/main.go, PlanTemplates). Si cambia uno de los dos, cambia aqui.
+// Cada plan decide que se ve en el menu y en Ajustes, igual que la licencia.
 //
-// The selected plan is persisted in localStorage under DEMO_PLAN_STORAGE_KEY
-// so reloads keep the same tier. Switching emits a custom event the layout
-// listens to in order to re-fetch the license modules.
+// El plan elegido se guarda en localStorage (DEMO_PLAN_STORAGE_KEY) para que
+// sobreviva a una recarga, y al cambiarlo se emite un evento que el layout
+// escucha para volver a leer los modulos.
 
 export const DEMO_PLAN_STORAGE_KEY = 'demo_selected_plan';
 export const DEMO_PLAN_CHANGED_EVENT = 'demoPlanChanged';
@@ -16,30 +15,51 @@ export type DemoPlanId = 'esencial' | 'comercio' | 'restaurante' | 'business';
 export interface DemoPlan {
   id: DemoPlanId;
   name: string;
-  tagline: string; // "ideal for ..." line from the website
-  monthlyPrice: number; // COP — same numbers as the website
-  features: string[]; // Feature-flag keys (LicenseService)
-  highlights: string[]; // Marketing bullets shown in the switcher card
-  badge?: string; // Ribbon ("Más popular", etc.) — matches website "popular" flag
-  hasDian?: boolean; // Mirrors website hasDian — only used to show DIAN chip
+  tagline: string; // "idealFor" de la web
+  monthlyPrice: number; // COP al mes, el de la web
+  features: string[]; // claves de modulo de la licencia
+  highlights: string[]; // lo que la web lista del plan, resumido
+  badge?: string; // la web marca uno como "popular"
+  hasDian?: boolean;
 }
 
-// Base features included in every plan. Match LicenseService keys.
-const BASE_FEATURES = ['pos_base', 'basic_reports'];
+const ESENCIAL = ['pos_base', 'basic_reports', 'combos'];
+const COMERCIO = [
+  ...ESENCIAL,
+  'inventory', 'customers_module',
+  'dian_invoicing', 'invoice_limits',
+  'multi_caja', 'customer_display', 'sold_by_weight', 'catalogo_productos',
+  'tef_integrations', 'admin_remota', 'sistema',
+];
+const RESTAURANTE = [
+  ...ESENCIAL,
+  'inventory', 'customers_module',
+  'dian_invoicing', 'invoice_limits',
+  'tables', 'split_bill', 'kitchen_app', 'waiter_app',
+  'service_charge', 'multi_printer', 'ingredients', 'reports_pwa',
+  'multi_caja', 'customer_display', 'menu_digital', 'sold_by_weight',
+  'tef_integrations', 'admin_remota', 'sistema', 'self_service',
+];
+const BUSINESS = [
+  ...RESTAURANTE,
+  'profit_report', 'bold', 'rappi', 'google_sheets', 'mcp_ai',
+  'multi_branch', 'tunneling', 'catalogo_productos', 'accounting',
+];
 
 export const DEMO_PLANS: DemoPlan[] = [
   {
     id: 'esencial',
     name: 'Esencial',
     tagline: 'Vendedores y micronegocios sin DIAN',
-    monthlyPrice: 24900,
-    features: [...BASE_FEATURES, 'combos'],
+    monthlyPrice: 29900,
+    features: ESENCIAL,
     hasDian: false,
     highlights: [
-      'POS táctil completo, 1 usuario',
+      'Punto de venta completo',
+      '1 equipo y 1 usuario',
       'Productos, categorías y combos',
       'Caja registradora con arqueo',
-      '1 impresora térmica',
+      'Soporte por WhatsApp',
     ],
   },
   {
@@ -47,23 +67,14 @@ export const DEMO_PLANS: DemoPlan[] = [
     name: 'Comercio',
     tagline: 'Tiendas y comercios con DIAN',
     monthlyPrice: 44900,
-    features: [
-      ...BASE_FEATURES,
-      'combos',
-      'inventory',
-      'customers_module',
-      'dian_invoicing',
-      'credit_notes',
-      'invoice_limits',
-      'sold_by_weight',
-      'barcode_scanner',
-    ],
+    features: COMERCIO,
     hasDian: true,
     highlights: [
       'Facturación electrónica DIAN ilimitada',
-      'Notas crédito y débito',
-      'Inventario básico + alertas de stock',
-      '3 usuarios con roles',
+      'Inventario y clientes, con alertas de stock',
+      'Venta por peso con balanza',
+      'Datáfono Bold',
+      '2 equipos y 3 usuarios con roles',
     ],
   },
   {
@@ -72,70 +83,30 @@ export const DEMO_PLANS: DemoPlan[] = [
     tagline: 'Restaurantes, cafeterías y bares',
     monthlyPrice: 64900,
     badge: 'Más popular',
-    features: [
-      ...BASE_FEATURES,
-      'tables',
-      'combos',
-      'inventory',
-      'split_bill',
-      'kitchen_app',
-      'waiter_app',
-      'service_charge',
-      'multi_printer',
-      'customers_module',
-      'dian_invoicing',
-      'credit_notes',
-      'invoice_limits',
-      'ingredients',
-      'reports_pwa',
-      'sold_by_weight',
-      'barcode_scanner',
-    ],
+    features: RESTAURANTE,
     hasDian: true,
     highlights: [
-      'Mesas y áreas (drag-and-drop)',
-      'App de Cocina (KDS) + App de Meseros',
-      'División de cuentas + cargo de servicio',
-      'Multi-impresora (caja, cocina), 5 usuarios',
+      'DIAN, inventario, venta por peso y Bold, como Comercio',
+      'Mesas y áreas, división de cuentas y cargo de servicio',
+      'App de Cocina (KDS) y App de Meseros para Android',
+      'Carta digital con QR',
+      '3 equipos y 5 usuarios, soporte prioritario por WhatsApp',
     ],
   },
   {
     id: 'business',
     name: 'Business',
-    tagline: 'Cadenas, multi-sede y empresas',
+    tagline: 'Cadenas, varias sedes y empresas',
     monthlyPrice: 89900,
-    features: [
-      ...BASE_FEATURES,
-      'tables',
-      'combos',
-      'inventory',
-      'split_bill',
-      'kitchen_app',
-      'waiter_app',
-      'service_charge',
-      'multi_printer',
-      'customers_module',
-      'dian_invoicing',
-      'credit_notes',
-      'invoice_limits',
-      'profit_report',
-      'ingredients',
-      'reports_pwa',
-      'google_sheets',
-      'bold',
-      'rappi',
-      'mcp_ai',
-      'multi_branch',
-      'tunneling',
-      'sold_by_weight',
-      'barcode_scanner',
-    ],
+    features: BUSINESS,
     hasDian: true,
     highlights: [
-      'Multi-sede ilimitado',
-      'Contabilidad NIIF (Libros, Estados financieros)',
-      'Bold, Rappi y Google Sheets',
-      'Asistente IA (MCP), 10 usuarios, SLA 24/7',
+      'Todo lo de Restaurante',
+      'Hasta 10 sedes en una misma cuenta',
+      'Contabilidad NIIF (libros y estados financieros)',
+      'Costos y márgenes por producto',
+      'Informes automáticos en Google Sheets',
+      '5 equipos y 10 usuarios, soporte prioritario por WhatsApp',
     ],
   },
 ];
@@ -149,7 +120,7 @@ export const getCurrentDemoPlanId = (): DemoPlanId => {
       return stored as DemoPlanId;
     }
   } catch {
-    /* localStorage unavailable */
+    /* sin localStorage: plan por defecto */
   }
   return DEFAULT_DEMO_PLAN_ID;
 };

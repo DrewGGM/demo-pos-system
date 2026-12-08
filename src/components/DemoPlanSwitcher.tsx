@@ -10,6 +10,7 @@ import {
   Tooltip,
   Stack,
   Divider,
+  Link,
   alpha,
 } from '@mui/material';
 import {
@@ -27,9 +28,7 @@ import {
   DEMO_PLAN_CHANGED_EVENT,
 } from '../services/demoPlans';
 
-const formatCOP = (n: number) =>
-  n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
-
+import { formatMoney } from '../utils/money';
 // Lyroo brand palette: primary purple #5B2DC4, accent green #00D4AA.
 // Each plan gets an accent that mirrors the website's hover treatment.
 const LYROO_PRIMARY = '#5B2DC4';
@@ -67,6 +66,7 @@ const DemoPlanSwitcher: React.FC = () => {
       <Tooltip title={`Demo: Plan ${current.name} — toca para cambiar`} placement="left">
         <Fab
           color="primary"
+          aria-label={`Plan ${current.name}: cambiar de plan`}
           onClick={() => setOpen(true)}
           sx={{
             position: 'fixed',
@@ -102,7 +102,7 @@ const DemoPlanSwitcher: React.FC = () => {
                 Cambia entre planes
               </Typography>
             </Box>
-            <IconButton onClick={() => setOpen(false)} sx={{ color: '#fff' }}>
+            <IconButton aria-label="Cerrar" onClick={() => setOpen(false)} sx={{ color: '#fff' }}>
               <CloseIcon />
             </IconButton>
           </Box>
@@ -182,7 +182,7 @@ const DemoPlanSwitcher: React.FC = () => {
                   </Typography>
 
                   <Typography variant="h5" fontWeight={700} sx={{ mb: 1.5, color: 'text.primary' }}>
-                    {formatCOP(plan.monthlyPrice)}
+                    {formatMoney(plan.monthlyPrice)}
                     <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
                       / mes
                     </Typography>
@@ -230,13 +230,15 @@ const DemoPlanSwitcher: React.FC = () => {
               recargará al cambiar de plan para reflejar los módulos habilitados en el menú y en
               configuración.
             </Typography>
-            <Typography
+            <Link
               variant="caption"
-              sx={{ display: 'block', mt: 1, color: LYROO_PRIMARY, cursor: 'pointer', fontWeight: 600 }}
-              onClick={() => window.open('https://lyroo.com.co/#precios', '_blank', 'noopener,noreferrer')}
+              href="https://lyroo.com.co/#precios"
+              target="_blank"
+              rel="noopener noreferrer"
+              sx={{ display: 'block', mt: 1, color: LYROO_PRIMARY, fontWeight: 600 }}
             >
               ¿Necesitas un plan a la medida? Ver pack Custom →
-            </Typography>
+            </Link>
           </Box>
         </Box>
       </Drawer>

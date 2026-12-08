@@ -214,6 +214,7 @@ const menuItems: MenuItem[] = [
     path: '/accounting',
     roles: ['admin'],
     moduleKey: 'enable_accounting_module',
+    licenseFeature: 'accounting',
   },
   {
     text: 'Configuración',

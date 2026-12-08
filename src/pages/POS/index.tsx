@@ -62,7 +62,6 @@ import PriceInputDialog from '../../components/pos/PriceInputDialog';
 import WeightInputDialog from '../../components/pos/WeightInputDialog';
 import { roundWeightMoney } from '../../utils/weightRounding';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
-import { useDemoFeature } from '../../hooks/useDemoFeature';
 import TableSelector from '../../components/pos/TableSelector';
 import OrderList from '../../components/pos/OrderList';
 import DeliveryInfoDialog, { DeliveryInfo } from '../../components/pos/DeliveryInfoDialog';
@@ -72,6 +71,7 @@ import { wailsInvoiceLimitService, InvoiceLimitStatus } from '../../services/wai
 import { wailsComboService } from '../../services/wailsComboService';
 import { Combo } from '../../types/models';
 
+import { formatMoney } from '../../utils/money';
 const POS: React.FC = () => {
   const { user, cashRegisterId } = useAuth();
   const confirm = useConfirm();
@@ -99,8 +99,6 @@ const POS: React.FC = () => {
   const [combos, setCombos] = useState<Combo[]>([]);
   const [showCombosTab, setShowCombosTab] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  // El lector va con el plan, igual que en la app real va con la licencia.
-  const puedeEscanear = useDemoFeature('barcode_scanner');
   const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItem[]>(() => {
     // Restaura el carrito al recargar la página para que el cajero no pierda
@@ -805,7 +803,7 @@ const POS: React.FC = () => {
   // mitad del cobro cambiaria la orden por debajo del pago.
   useBarcodeScanner({
     onScan: alEscanear,
-    enabled: puedeEscanear && !paymentDialogOpen,
+    enabled: !paymentDialogOpen,
   });
 
   const addComboToOrder = useCallback((combo: Combo) => {
@@ -1421,7 +1419,7 @@ const POS: React.FC = () => {
                           {combo.items?.map(i => i.product?.name).filter(Boolean).join(', ') || combo.description}
                         </Typography>
                         <Typography variant="h6" color="warning.main" fontWeight="bold">
-                          ${combo.price.toLocaleString('es-CO')}
+                          {formatMoney(combo.price)}
                         </Typography>
                       </CardContent>
                     </CardActionArea>
@@ -1486,7 +1484,7 @@ const POS: React.FC = () => {
                           {product.name}
                         </Typography>
                         <Typography variant="h6" color="primary" fontWeight={800} sx={{ letterSpacing: '-0.01em', mt: 'auto' }}>
-                          ${product.price.toLocaleString('es-CO')}
+                          {formatMoney(product.price)}
                           {/* Un precio por kilo sin decirlo se lee como el
                               precio de la pieza: $29.900 por una chuleta. */}
                           {product.sold_by_weight === true && (
@@ -1634,7 +1632,7 @@ const POS: React.FC = () => {
               title={!canApplyDiscount ? 'Tu rol no puede aplicar descuentos' : undefined}
             >
               {orderTotals.discountAmount > 0
-                ? `-$${orderTotals.discountAmount.toLocaleString('es-CO')}`
+                ? `-${formatMoney(orderTotals.discountAmount)}`
                 : 'Descuento'}
             </Button>
           )}
@@ -1739,7 +1737,7 @@ const POS: React.FC = () => {
         <Box sx={{ px: 2, py: 1.25 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.25 }}>
             <Typography variant="body2">Subtotal:</Typography>
-            <Typography variant="body2">${orderTotals.subtotal.toLocaleString('es-CO')}</Typography>
+            <Typography variant="body2">{formatMoney(orderTotals.subtotal)}</Typography>
           </Box>
           {orderTotals.discountAmount > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.25 }}>
@@ -1747,14 +1745,14 @@ const POS: React.FC = () => {
                 Descuento{discountType === 'percentage' ? ` (${Math.min(100, discountRaw)}%)` : ''}:
               </Typography>
               <Typography variant="body2" color="error.main">
-                -${orderTotals.discountAmount.toLocaleString('es-CO')}
+                -{formatMoney(orderTotals.discountAmount)}
               </Typography>
             </Box>
           )}
           {orderTotals.isIVAResponsible && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.25 }}>
               <Typography variant="body2">IVA (19%):</Typography>
-              <Typography variant="body2">${orderTotals.tax.toLocaleString('es-CO')}</Typography>
+              <Typography variant="body2">{formatMoney(orderTotals.tax)}</Typography>
             </Box>
           )}
           {/* Service Charge - only show when enabled in config and checkbox is checked */}
@@ -1764,7 +1762,7 @@ const POS: React.FC = () => {
                 Servicio ({serviceChargePercent}%):
               </Typography>
               <Typography variant="body2" color="success.main">
-                ${orderTotals.serviceCharge.toLocaleString('es-CO')}
+                {formatMoney(orderTotals.serviceCharge)}
               </Typography>
             </Box>
           )}
@@ -1792,7 +1790,7 @@ const POS: React.FC = () => {
               color="primary"
               sx={{ fontWeight: 800, fontSize: '2rem', lineHeight: 1, letterSpacing: '-0.03em' }}
             >
-              ${orderTotals.total.toLocaleString('es-CO')}
+              {formatMoney(orderTotals.total)}
             </Typography>
           </Box>
 
@@ -1882,7 +1880,7 @@ const POS: React.FC = () => {
               {isProcessingPayment
                 ? 'Procesando...'
                 : orderItems.length > 0
-                  ? `Cobrar $${orderTotals.total.toLocaleString('es-CO')}`
+                  ? `Cobrar ${formatMoney(orderTotals.total)}`
                   : 'Cobrar'}
             </Button>
           </Box>
@@ -2047,7 +2045,7 @@ const POS: React.FC = () => {
             setPriceInputDialogOpen(false);
             setSelectedProductForPrice(null);
 
-            toast.success(`${selectedProductForPrice.name} añadido con precio $${customPrice.toLocaleString('es-CO')}`, {
+            toast.success(`${selectedProductForPrice.name} añadido con precio ${formatMoney(customPrice)}`, {
               position: 'bottom-center',
               autoClose: 1500,
             });
@@ -2276,7 +2274,7 @@ const POS: React.FC = () => {
           setActiveSplitIndex(0);
           // Open payment dialog for the first split
           if (splits.length > 0) {
-            toast.info(`Procesando pago de ${splits[0].name} ($${splits[0].total.toLocaleString('es-CO')})`);
+            toast.info(`Procesando pago de ${splits[0].name} (${formatMoney(splits[0].total)})`);
             setPaymentDialogOpen(true);
           }
         }}
@@ -2420,7 +2418,7 @@ const POS: React.FC = () => {
                   const itemTotal = unitPrice * splitItem.quantity;
                   return (
                     <li key={splitItem.itemId}>
-                      {splitItem.quantity}x {orderItem.product?.name || 'Producto'} - ${itemTotal.toLocaleString('es-CO')}
+                      {splitItem.quantity}x {orderItem.product?.name || 'Producto'} - {formatMoney(itemTotal)}
                     </li>
                   );
                 })}
@@ -2452,7 +2450,7 @@ const POS: React.FC = () => {
                   const nextIndex = activeSplitIndex + 1;
                   if (nextIndex < billSplits.length) {
                     setActiveSplitIndex(nextIndex);
-                    toast.info(`Procesando pago de ${billSplits[nextIndex].name} ($${billSplits[nextIndex].total.toLocaleString('es-CO')})`);
+                    toast.info(`Procesando pago de ${billSplits[nextIndex].name} (${formatMoney(billSplits[nextIndex].total)})`);
                   } else {
                     // All splits paid - cancel/delete the original order if it exists
                     if (originalOrderIdForSplit) {
