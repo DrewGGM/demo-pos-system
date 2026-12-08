@@ -443,7 +443,7 @@ const Sales: React.FC = () => {
         totalSales: filteredTodaySales.length,
         totalAmount: filteredTodaySales.reduce((sum, sale) => sum + sale.total, 0),
         averageSale: filteredTodaySales.length > 0
-          ? filteredTodaySales.reduce((sum, sale) => sum + sale.total, 0) / filteredTodaySales.length
+          ? Math.round(filteredTodaySales.reduce((sum, sale) => sum + sale.total, 0) / filteredTodaySales.length)
           : 0,
       }
     : dailyStats;

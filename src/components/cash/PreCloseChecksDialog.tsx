@@ -37,6 +37,7 @@ import { GetPendingOrders, DeleteOrder, UpdateTableStatus } from '../../../wails
 import { ResendElectronicInvoice } from '../../../wailsjs/go/services/SalesService';
 
 import { formatMoney } from '../../utils/money';
+import { getStatusLabel } from '../../utils/statusUtils';
 interface PreCloseChecksDialogProps {
   open: boolean;
   onClose: () => void;
@@ -250,7 +251,7 @@ const PreCloseChecksDialog: React.FC<PreCloseChecksDialogProps> = ({
                               variant="outlined"
                             />
                           )}
-                          <Chip label={o.status} size="small" color="warning" />
+                          <Chip label={getStatusLabel(o.status)} size="small" color="warning" />
                           <Typography variant="body2" color="primary" fontWeight={600}>
                             {formatMoney(o.total)}
                           </Typography>

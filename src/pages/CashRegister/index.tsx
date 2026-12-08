@@ -652,7 +652,7 @@ const CashRegister: React.FC = () => {
                   <Box>
                     <Typography variant="caption" color="text.secondary">Ingresos en caja</Typography>
                     <Typography variant="h6" color="success.main">
-                      +{formatMoney(registerStatus.expected_amount - registerStatus.opening_amount)}
+                      {registerStatus.expected_amount >= registerStatus.opening_amount ? '+' : ''}{formatMoney(registerStatus.expected_amount - registerStatus.opening_amount)}
                     </Typography>
                   </Box>
                   <Box>

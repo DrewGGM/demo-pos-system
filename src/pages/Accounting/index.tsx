@@ -75,6 +75,7 @@ import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
 import { formatMoney } from '../../utils/money';
+import { localDateKey } from '../../services/mockBackend';
 // ---------------------------------------------------------------------------
 // Types mirroring Go models / service return types
 // ---------------------------------------------------------------------------
@@ -212,7 +213,7 @@ const months = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
-const dateStr = (d: Date | null) => (d ? d.toISOString().split('T')[0] : '');
+const dateStr = (d: Date | null) => (d ? localDateKey(d) : '');
 
 // ---------------------------------------------------------------------------
 // Main component
@@ -650,7 +651,7 @@ const JournalEntries: React.FC = () => {
               <TableCell width={40} />
               <TableCell>#</TableCell>
               <TableCell>Fecha</TableCell>
-              <TableCell>Descripcion</TableCell>
+              <TableCell>Descripción</TableCell>
               <TableCell>Referencia</TableCell>
               <TableCell align="right">Total</TableCell>
               <TableCell>Estado</TableCell>
@@ -990,8 +991,8 @@ const GeneralLedger: React.FC = () => {
               <TableCell>Código</TableCell>
               <TableCell>Cuenta</TableCell>
               <TableCell align="right">Saldo Inicial</TableCell>
-              <TableCell align="right">Debitos</TableCell>
-              <TableCell align="right">Creditos</TableCell>
+              <TableCell align="right">Débitos</TableCell>
+              <TableCell align="right">Créditos</TableCell>
               <TableCell align="right">Saldo Final</TableCell>
             </TableRow>
           </TableHead>

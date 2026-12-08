@@ -370,7 +370,16 @@ export function initDemoData() {
   setStore('inventory_movements', [])
   setStore('ingredient_movements', [])
   initGridLayouts()
-  if (!sinEjemplos) sembrarEjemplos(new Date())
+  if (!sinEjemplos) {
+    try {
+      sembrarEjemplos(new Date())
+    } catch {
+      // Sin espacio en localStorage para el historial: la demo sigue en
+      // blanco en vez de quedar a medio sembrar en cada carga.
+      setStore('sales', [])
+      setStore('orders', [])
+    }
+  }
   localStorage.setItem(CLAVE_VERSION, VERSION_DATOS)
 }
 

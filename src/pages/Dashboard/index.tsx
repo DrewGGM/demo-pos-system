@@ -172,7 +172,7 @@ const Dashboard: React.FC = () => {
             </Typography>
           </Box>
         </Box>
-        {trend && (
+        {trend !== undefined && trend !== 0 && (
           <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
             <Box
               sx={{

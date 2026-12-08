@@ -617,7 +617,7 @@ class WailsSalesService {
     const config = getStore<any>('restaurant_config', {});
     const sales = getAll<any>('sales');
     const filteredSales = sales.filter((s: any) => {
-      const saleDate = (s.created_at || '').split('T')[0];
+      const saleDate = localDateKey(s.created_at);
       if (period === 'daily') return saleDate === date;
       if (period === 'custom' && endDate) return saleDate >= date && saleDate <= endDate;
       return saleDate >= date;

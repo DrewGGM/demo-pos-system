@@ -21,6 +21,7 @@ import { wailsSalesService } from '../../services/wailsSalesService';
 import { toast } from 'react-toastify';
 
 import { formatMoney, formatPercent } from '../../utils/money';
+import { localDateKey } from '../../services/mockBackend';
 interface ProductProfit {
   product_id: number;
   product_name: string;
@@ -52,8 +53,8 @@ const ProfitReport: React.FC = () => {
   const loadReport = async () => {
     setLoading(true);
     try {
-      const start = startDate ? startDate.toISOString().split('T')[0] : '';
-      const end = endDate ? endDate.toISOString().split('T')[0] : '';
+      const start = startDate ? localDateKey(startDate) : '';
+      const end = endDate ? localDateKey(endDate) : '';
       const result = await wailsSalesService.getProfitReport(start, end);
       setProducts(result.products || []);
       setTotals({

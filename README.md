@@ -86,13 +86,14 @@ configuración en `localStorage` y no salen a internet.
 Un restaurante de Armenia con nombre, NIT y correos de ejemplo: 18 productos
 con costo (dos por peso), 5 categorías, 3 grupos de modificadores, 25 insumos,
 41 líneas de receta, 3 combos, 20 mesas en 4 áreas, 5 métodos de pago, 2
-empleados y 8 clientes. Las marcas del catálogo son inventadas.
+empleados. Las marcas del catálogo son inventadas.
 
 En la primera visita la demo siembra además **dos semanas de ventas**
 (`src/services/demoEjemplos.ts`): platos con modificadores, domicilios, pagos
 en efectivo, tarjeta, transferencia y Nequi, algunos pagos divididos, un
 tercio con factura electrónica aceptada, un reembolso total y uno parcial, la
-caja de cada día con su cierre, y cuatro pedidos abiertos en mesas. Se genera
+caja de cada día con su cierre, 7 clientes con sus compras y, si se abre
+después de las 9 a. m., tres mesas con pedidos abiertos y un domicilio. Se genera
 con semilla fija y fechas relativas a hoy: cada visitante ve lo mismo y las
 gráficas nunca quedan vacías. Las existencias del catálogo son las de hoy; el
 historial no las vuelve a descontar.
@@ -129,9 +130,10 @@ CSP y las cabeceras de seguridad que aplica Cloudflare Pages.
 ## Pruebas
 
 La batería end-to-end vive en el repo de LyrooPOS, en `e2e/demo` (139 pruebas,
-Playwright), con este repo como submódulo `demo-frontend`. Corre sobre la demo
-en blanco: su `resetDemo` pone la marca `pos_demo_sin_ejemplos` antes de
-recargar, para que cada prueba cuente solo sus propias ventas.
+Playwright), con este repo como submódulo `demo-frontend`. Tiene que correr
+sobre la demo en blanco: su `resetDemo` debe poner la marca
+`pos_demo_sin_ejemplos` antes de recargar, o cada prueba arranca con el
+historial de ejemplo y cuenta ventas que no hizo.
 
 ```bash
 cd ../e2e

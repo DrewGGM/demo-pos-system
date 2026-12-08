@@ -22,9 +22,12 @@ import './index.css';
 
 initDemoData();
 // Las pantallas se cargan por partes (lazy). Si se publica una version nueva
-// con la demo abierta, los archivos viejos ya no existen y Cloudflare responde
-// con index.html: se recarga la pagina para tomar la version nueva.
+// con la demo abierta, los archivos viejos ya no existen (Cloudflare responde
+// index.html en su lugar): se recarga para tomar la version nueva. Una sola
+// vez por sesion, para no entrar en un bucle si el archivo falta de verdad.
 window.addEventListener('vite:preloadError', (evento) => {
+  if (sessionStorage.getItem('demo_recargada_por_version')) return;
+  sessionStorage.setItem('demo_recargada_por_version', '1');
   evento.preventDefault();
   window.location.reload();
 });

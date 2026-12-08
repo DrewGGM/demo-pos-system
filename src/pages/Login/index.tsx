@@ -15,6 +15,7 @@ import {
   CircularProgress,
   Avatar,
   Divider,
+  Link,
   Stack,
 } from '@mui/material';
 import {
@@ -32,6 +33,7 @@ import { useAuth } from '../../hooks';
 
 import { wailsConfigService } from '../../services/wailsConfigService';
 
+import { reiniciarDemo } from '../../services/mockBackend';
 type LoginMode = 'credentials' | 'pin';
 
 // Usuarios de ejemplo de la demo (SEED_EMPLOYEES en mockBackend). Se muestran
@@ -114,7 +116,7 @@ const Login: React.FC = () => {
     } catch (err: any) {
       setError(
         `${err.message || 'Error al iniciar sesión'}. Si cambiaste la contraseña en esta demo, ` +
-        'usa la nueva o reiníciala desde Ajustes.'
+        'usa la nueva o reinicia la demo con el enlace de abajo.'
       );
     } finally {
       setLoading(false);
@@ -250,6 +252,9 @@ const Login: React.FC = () => {
             <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>
               {USUARIOS_DEMO.map((u) => `${u.rol[0].toUpperCase()}${u.rol.slice(1)}: ${u.usuario} / ${u.clave}, PIN ${u.pin}`).join(' · ')}
             </Typography>
+            <Link component="button" type="button" variant="caption" onClick={() => reiniciarDemo(true)} sx={{ mt: 0.5 }}>
+              ¿Cambiaste la clave y no la recuerdas? Reinicia la demo
+            </Link>
           </Box>
 
           <Divider sx={{ mb: 3 }}>
