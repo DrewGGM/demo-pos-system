@@ -910,7 +910,7 @@ const Products: React.FC = () => {
                 label="Marca"
                 value={productForm.brand || ''}
                 onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })}
-                helperText="Alpina, Postobón… Se cruza con la categoría en Reportes → Marcas"
+                helperText="Ej.: Frutal, Burbuja… Se cruza con la categoría en Reportes → Marcas"
                 inputProps={{ list: 'marcas-existentes' }}
               />
               {/* Sugerir las marcas ya usadas evita que el mismo proveedor

@@ -164,6 +164,8 @@ class WailsSalesService {
         id: order.id,
         order_number: order.order_number || '',
         type: order.type,
+        // La columna Tipo de Ventas lee el tipo completo (nombre y color).
+        order_type: getById<any>('order_types', order.order_type_id) || undefined,
         status: 'paid',
         items: order.items || [],
         subtotal: order.subtotal || 0,

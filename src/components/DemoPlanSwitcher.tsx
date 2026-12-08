@@ -27,6 +27,8 @@ import {
   setCurrentDemoPlan,
   DEMO_PLAN_CHANGED_EVENT,
 } from '../services/demoPlans';
+import { reiniciarDemo } from '../services/mockBackend';
+import { useConfirm } from '../contexts/ConfirmContext';
 
 import { formatMoney } from '../utils/money';
 // Lyroo brand palette: primary purple #5B2DC4, accent green #00D4AA.
@@ -44,6 +46,19 @@ const planAccent: Record<DemoPlanId, string> = {
 const DemoPlanSwitcher: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<DemoPlanId>(getCurrentDemoPlanId());
+  const confirm = useConfirm();
+
+  const reiniciar = async (conEjemplos: boolean) => {
+    const ok = await confirm({
+      title: conEjemplos ? 'Reiniciar la demo' : 'Empezar la demo en blanco',
+      message: conEjemplos
+        ? 'Se borra lo que hiciste en este navegador y vuelven las dos semanas de ventas de ejemplo.'
+        : 'Se borra lo que hiciste en este navegador y la demo queda sin ventas, pedidos ni cierres de caja: solo el catálogo y una caja abierta.',
+      confirmText: conEjemplos ? 'Reiniciar' : 'Empezar en blanco',
+      variant: 'danger',
+    });
+    if (ok) reiniciarDemo(conEjemplos);
+  };
 
   useEffect(() => {
     const onPlanChange = () => setSelected(getCurrentDemoPlanId());
@@ -66,7 +81,6 @@ const DemoPlanSwitcher: React.FC = () => {
       <Tooltip title={`Demo: Plan ${current.name} — toca para cambiar`} placement="left">
         <Fab
           color="primary"
-          aria-label={`Plan ${current.name}: cambiar de plan`}
           onClick={() => setOpen(true)}
           sx={{
             position: 'fixed',
@@ -239,6 +253,23 @@ const DemoPlanSwitcher: React.FC = () => {
             >
               ¿Necesitas un plan a la medida? Ver pack Custom →
             </Link>
+          </Box>
+
+          <Box sx={{ mt: 2, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+            <Typography variant="subtitle2" fontWeight={700}>
+              Datos de la demo
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+              Todo se guarda solo en este navegador. Puedes volver al estado inicial cuando quieras.
+            </Typography>
+            <Stack direction="row" spacing={1}>
+              <Button size="small" variant="outlined" onClick={() => reiniciar(true)}>
+                Reiniciar con ejemplos
+              </Button>
+              <Button size="small" variant="text" onClick={() => reiniciar(false)}>
+                Empezar en blanco
+              </Button>
+            </Stack>
           </Box>
         </Box>
       </Drawer>

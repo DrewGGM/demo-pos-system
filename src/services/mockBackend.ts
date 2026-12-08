@@ -7,13 +7,15 @@ import imgCazuelaMariscos from '../assets/products/cazuela-mariscos.jpg'
 import imgHamburguesa from '../assets/products/hamburguesa.jpg'
 import imgLimonada from '../assets/products/limonada.jpg'
 import imgJugoMango from '../assets/products/jugo-mango.jpg'
-import imgCocaCola from '../assets/products/coca-cola.jpg'
+import imgGaseosa from '../assets/products/gaseosa.jpg'
 import imgCerveza from '../assets/products/cerveza.jpg'
 import imgAguaMineral from '../assets/products/agua-mineral.jpg'
 import imgTresLeches from '../assets/products/tres-leches.jpg'
 import imgBrownieHelado from '../assets/products/brownie-helado.jpg'
 import imgArroz from '../assets/products/arroz.jpg'
 import imgEnsalada from '../assets/products/ensalada.jpg'
+
+import { sembrarEjemplos } from './demoEjemplos'
 
 const STORAGE_PREFIX = 'pos_demo_'
 
@@ -30,11 +32,11 @@ let nextId = Date.now()
 function genId(): number { return ++nextId }
 
 const SEED_CATEGORIES = [
-  { id: 1, name: 'Entradas', description: 'Appetizers', icon: '🥗', color: '#4CAF50', display_order: 1, is_active: true },
-  { id: 2, name: 'Platos Principales', description: 'Main dishes', icon: '🍽️', color: '#2196F3', display_order: 2, is_active: true },
-  { id: 3, name: 'Bebidas', description: 'Drinks', icon: '🥤', color: '#FF9800', display_order: 3, is_active: true },
-  { id: 4, name: 'Postres', description: 'Desserts', icon: '🍰', color: '#E91E63', display_order: 4, is_active: true },
-  { id: 5, name: 'Adicionales', description: 'Extras', icon: '➕', color: '#9C27B0', display_order: 5, is_active: true },
+  { id: 1, name: 'Entradas', description: 'Para empezar', icon: '🥗', color: '#4CAF50', display_order: 1, is_active: true },
+  { id: 2, name: 'Platos Principales', description: 'Platos fuertes', icon: '🍽️', color: '#2196F3', display_order: 2, is_active: true },
+  { id: 3, name: 'Bebidas', description: 'Bebidas frías', icon: '🥤', color: '#FF9800', display_order: 3, is_active: true },
+  { id: 4, name: 'Postres', description: 'Postres de la casa', icon: '🍰', color: '#E91E63', display_order: 4, is_active: true },
+  { id: 5, name: 'Adicionales', description: 'Porciones extra', icon: '➕', color: '#9C27B0', display_order: 5, is_active: true },
 ]
 
 const SEED_MODIFIER_GROUPS = [
@@ -63,7 +65,8 @@ const SEED_MODIFIER_GROUPS = [
 //    (Colombia) y su digito de control correcto.
 //  - `barcode` de los productos por peso es el PLU de la balanza (5 digitos):
 //    es lo que va incrustado en la etiqueta de peso que imprime el local.
-//  - `brand` solo la llevan los envasados. Los platos de cocina propia van sin
+//  - `brand` solo la llevan los envasados, y son marcas inventadas: la demo
+//    es publica y no muestra marcas ni fotos de productos de terceros. Los platos de cocina propia van sin
 //    marca A PROPOSITO: en un catalogo real casi la mitad no la tiene, y el
 //    informe por marcas tiene que saber agruparlos en "(sin marca)" en vez de
 //    esconderlos, o sus totales no cuadran con los de ventas.
@@ -80,19 +83,19 @@ const SEED_PRODUCTS = [
   { id: 6, name: 'Cazuela de Mariscos', price: 42000, cost: 21000, category_id: 2, stock: 3, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '6', tax_type_id: 1, description: 'Arroz de coco con cazuela', image: imgCazuelaMariscos, modifiers: [] },
   { id: 7, name: 'Hamburguesa Clásica', price: 22000, cost: 9500, category_id: 2, stock: 40, min_stock: 8, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '7', tax_type_id: 1, description: 'Carne 200g, lechuga, tomate, cebolla', image: imgHamburguesa, modifiers: [1, 2, 3, 4, 5, 6, 7] },
   { id: 8, name: 'Limonada Natural', price: 6000, cost: 1800, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '8', tax_type_id: 1, description: 'Limonada fresca natural', image: imgLimonada, modifiers: [8, 9, 10] },
-  { id: 9, name: 'Jugo de Mango', price: 7000, cost: 2200, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '9', brand: 'Postobón', tax_type_id: 1, description: 'Jugo natural de mango', image: imgJugoMango, modifiers: [8, 9, 10] },
-  { id: 10, name: 'Coca-Cola', price: 5000, cost: 2300, category_id: 3, stock: 80, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001000005', internal_code: '10', brand: 'Coca-Cola', tax_type_id: 1, description: '', image: imgCocaCola, modifiers: [8, 9, 10] },
-  { id: 11, name: 'Cerveza Club Colombia', price: 8000, cost: 3500, category_id: 3, stock: 60, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001001101', internal_code: '11', brand: 'Bavaria', tax_type_id: 1, description: '', image: imgCerveza, modifiers: [] },
-  { id: 12, name: 'Agua Mineral', price: 3500, cost: 1200, category_id: 3, stock: 100, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001002207', internal_code: '12', brand: 'Postobón', tax_type_id: 1, description: '', image: imgAguaMineral, modifiers: [] },
-  { id: 13, name: 'Tres Leches', price: 12000, cost: 4500, category_id: 4, stock: 20, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '13', brand: 'Ramo', tax_type_id: 1, description: 'Pastel tres leches tradicional', image: imgTresLeches, modifiers: [] },
-  { id: 14, name: 'Brownie con Helado', price: 14000, cost: 5800, category_id: 4, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '14', brand: 'Ramo', tax_type_id: 1, description: 'Brownie caliente con helado de vainilla', image: imgBrownieHelado, modifiers: [] },
+  { id: 9, name: 'Jugo de Mango', price: 7000, cost: 2200, category_id: 3, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '9', brand: 'Frutal', tax_type_id: 1, description: 'Jugo natural de mango', image: imgJugoMango, modifiers: [8, 9, 10] },
+  { id: 10, name: 'Gaseosa Personal', price: 5000, cost: 2300, category_id: 3, stock: 80, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001000005', internal_code: '10', brand: 'Burbuja', tax_type_id: 1, description: 'Gaseosa de 400 ml', image: imgGaseosa, modifiers: [8, 9, 10] },
+  { id: 11, name: 'Cerveza Nacional', price: 8000, cost: 3500, category_id: 3, stock: 60, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001001101', internal_code: '11', brand: 'Cumbre', tax_type_id: 1, description: 'Botella de 330 ml', image: imgCerveza, modifiers: [] },
+  { id: 12, name: 'Agua Mineral', price: 3500, cost: 1200, category_id: 3, stock: 100, min_stock: 24, is_active: true, track_inventory: true, has_variable_price: false, barcode: '7702001002207', internal_code: '12', brand: 'Frutal', tax_type_id: 1, description: 'Botella de 600 ml', image: imgAguaMineral, modifiers: [] },
+  { id: 13, name: 'Tres Leches', price: 12000, cost: 4500, category_id: 4, stock: 20, min_stock: 5, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '13', brand: 'Horno Dulce', tax_type_id: 1, description: 'Pastel tres leches tradicional', image: imgTresLeches, modifiers: [] },
+  { id: 14, name: 'Brownie con Helado', price: 14000, cost: 5800, category_id: 4, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, internal_code: '14', brand: 'Horno Dulce', tax_type_id: 1, description: 'Brownie caliente con helado de vainilla', image: imgBrownieHelado, modifiers: [] },
   { id: 15, name: 'Arroz Extra', price: 4000, cost: 800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '15', tax_type_id: 1, description: 'Porción extra de arroz blanco', image: imgArroz, modifiers: [] },
   { id: 16, name: 'Ensalada Extra', price: 5000, cost: 1800, category_id: 5, stock: 100, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, internal_code: '16', tax_type_id: 1, description: 'Ensalada fresca del día', image: imgEnsalada, modifiers: [] },
   // Vendidos por peso: `price` es $/kg y la cantidad del renglon son kilos.
   // La chuleta lleva conteo (el stock esta en kg); el buffet no, porque lo que
   // se pesa es el plato servido, no una existencia contable.
   { id: 17, name: 'Chuleta de Cerdo', price: 29900, cost: 18500, category_id: 2, stock: 15, min_stock: 4, is_active: true, track_inventory: true, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, barcode: '09001', internal_code: '17', tax_type_id: 1, description: 'Precio por kilo — se pesa en el mostrador', image: '', modifiers: [] },
-  { id: 18, name: 'Buffet por Peso', price: 34900, cost: 15000, category_id: 2, stock: 0, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, barcode: '09002', internal_code: '18', tax_type_id: 1, description: 'Sirvase y pese: se cobra por kilo', image: '', modifiers: [] }
+  { id: 18, name: 'Buffet por Peso', price: 34900, cost: 15000, category_id: 2, stock: 0, min_stock: 0, is_active: true, track_inventory: false, has_variable_price: false, sold_by_weight: true, unit_measure_id: 1101, barcode: '09002', internal_code: '18', tax_type_id: 1, description: 'Sírvase y pese: se cobra por kilo', image: '', modifiers: [] }
 ]
 
 
@@ -102,11 +105,11 @@ const SEED_PRODUCTS = [
 // demo muestre el estado "Stock Bajo" sin que nadie tenga que provocarlo.
 const SEED_INGREDIENTS = [
   { id: 1, name: 'Carne de res molida', unit: 'kg', stock: 12, min_stock: 3, cost: 22000, is_active: true },
-  { id: 2, name: 'Chicharron', unit: 'kg', stock: 6, min_stock: 2, cost: 28000, is_active: true },
+  { id: 2, name: 'Chicharrón', unit: 'kg', stock: 6, min_stock: 2, cost: 28000, is_active: true },
   { id: 3, name: 'Frijol cargamanto', unit: 'kg', stock: 15, min_stock: 4, cost: 8500, is_active: true },
   { id: 4, name: 'Arroz blanco', unit: 'kg', stock: 40, min_stock: 10, cost: 3800, is_active: true },
   { id: 5, name: 'Huevo', unit: 'unidades', stock: 120, min_stock: 30, cost: 700, is_active: true },
-  { id: 6, name: 'Platano maduro', unit: 'unidades', stock: 60, min_stock: 15, cost: 1200, is_active: true },
+  { id: 6, name: 'Plátano maduro', unit: 'unidades', stock: 60, min_stock: 15, cost: 1200, is_active: true },
   { id: 7, name: 'Arepa', unit: 'unidades', stock: 80, min_stock: 20, cost: 900, is_active: true },
   { id: 8, name: 'Aguacate', unit: 'unidades', stock: 25, min_stock: 8, cost: 3500, is_active: true },
   { id: 9, name: 'Lomo de res', unit: 'kg', stock: 9, min_stock: 3, cost: 42000, is_active: true },
@@ -118,14 +121,14 @@ const SEED_INGREDIENTS = [
   { id: 15, name: 'Lechuga', unit: 'unidades', stock: 20, min_stock: 6, cost: 2500, is_active: true },
   { id: 16, name: 'Tomate', unit: 'kg', stock: 10, min_stock: 3, cost: 4200, is_active: true },
   { id: 17, name: 'Cebolla', unit: 'kg', stock: 12, min_stock: 3, cost: 3600, is_active: true },
-  { id: 18, name: 'Limon', unit: 'kg', stock: 8, min_stock: 2, cost: 3200, is_active: true },
-  { id: 19, name: 'Azucar', unit: 'kg', stock: 25, min_stock: 6, cost: 4100, is_active: true },
+  { id: 18, name: 'Limón', unit: 'kg', stock: 8, min_stock: 2, cost: 3200, is_active: true },
+  { id: 19, name: 'Azúcar', unit: 'kg', stock: 25, min_stock: 6, cost: 4100, is_active: true },
   { id: 20, name: 'Pulpa de mango', unit: 'kg', stock: 6, min_stock: 2, cost: 9500, is_active: true },
-  { id: 21, name: 'Camaron', unit: 'kg', stock: 4, min_stock: 1.5, cost: 48000, is_active: true },
+  { id: 21, name: 'Camarón', unit: 'kg', stock: 4, min_stock: 1.5, cost: 48000, is_active: true },
   { id: 22, name: 'Leche de coco', unit: 'litros', stock: 5, min_stock: 2, cost: 11000, is_active: true },
   { id: 23, name: 'Aceite vegetal', unit: 'litros', stock: 20, min_stock: 5, cost: 9800, is_active: true },
   { id: 24, name: 'Harina de trigo', unit: 'kg', stock: 10, min_stock: 3, cost: 3900, is_active: true },
-  { id: 25, name: 'Platano verde', unit: 'unidades', stock: 50, min_stock: 15, cost: 1000, is_active: true },
+  { id: 25, name: 'Plátano verde', unit: 'unidades', stock: 50, min_stock: 15, cost: 1000, is_active: true },
 ]
 
 // Recetas: cuanto insumo consume UNA unidad de cada producto. Vender una
@@ -199,7 +202,7 @@ const SEED_COMBOS = [
     ],
   },
   {
-    id: 2, name: 'Combo Burger', description: 'Hamburguesa Clasica + Coca-Cola',
+    id: 2, name: 'Combo Burger', description: 'Hamburguesa Clásica + Gaseosa Personal',
     price: 24000, image: '', category_id: 2, is_active: true, tax_type_id: 1, display_order: 2,
     items: [
       { id: 3, combo_id: 2, product_id: 7, quantity: 1, position: 0 },
@@ -272,13 +275,15 @@ const SEED_TABLES = [
 ]
 
 const SEED_EMPLOYEES = [
-  { id: 1, name: 'Administrador', username: 'admin', password: 'admin', pin: '12345', role: 'admin', email: 'admin@demo.com', is_active: true },
-  { id: 2, name: 'Cajero Demo', username: 'cajero', password: 'cajero', pin: '11111', role: 'cashier', email: 'cajero@demo.com', is_active: true },
+  { id: 1, name: 'Administrador', username: 'admin', password: 'admin', pin: '12345', role: 'admin', email: 'admin@example.com', is_active: true },
+  { id: 2, name: 'Cajero Demo', username: 'cajero', password: 'cajero', pin: '11111', role: 'cashier', email: 'cajero@example.com', is_active: true },
 ]
 
+export const CONSUMIDOR_FINAL = { id: 1, name: 'CONSUMIDOR FINAL', identification_type: 'RC', identification_number: '222222222222', email: '', phone: '', address: '', is_active: true }
+
 const SEED_RESTAURANT_CONFIG = {
-  name: 'Restaurant Demo POS',
-  business_name: 'Demo Restaurant S.A.S',
+  name: 'Restaurante de Ejemplo',
+  business_name: 'Restaurante de Ejemplo S.A.S.',
   nit: '900123456',
   identification_number: '900123456',
   dv: '7',
@@ -289,7 +294,7 @@ const SEED_RESTAURANT_CONFIG = {
   municipality_id: 820, // Armenia
   address: 'Calle 10 #15-20, Armenia, Quindío',
   phone: '3001234567',
-  email: 'demo@restaurantpos.co',
+  email: 'restaurante@example.com',
   logo: '',
   // Redondeo del importe de los renglones por peso: 'nearest' | 'up' | 'down'.
   weight_rounding_mode: 'nearest',
@@ -304,109 +309,24 @@ const SEED_RESTAURANT_CONFIG = {
   enable_shifts_module: false,
 }
 
+/**
+ * Version de los datos sembrados. Cuando cambia, la demo se vuelve a sembrar
+ * entera al abrirla: son datos de ejemplo, y es la unica forma de que quien
+ * ya la habia visitado deje de ver el catalogo viejo (marcas reales, sin
+ * historial). Reemplaza a las migraciones parciales de versiones anteriores.
+ */
+const VERSION_DATOS = '3'
+const CLAVE_VERSION = STORAGE_PREFIX + 'version_datos'
+/** Si esta puesta, la demo se siembra sin ventas ni cajas de ejemplo. */
+export const CLAVE_SIN_EJEMPLOS = STORAGE_PREFIX + 'sin_ejemplos'
+
 export function initDemoData() {
-  if (localStorage.getItem(STORAGE_PREFIX + 'initialized')) {
-    // Migraciones idempotentes para instalaciones viejas que arrancaron con
-    // los seeds rotos (dine_in en vez de dine-in, sin payment_methods, etc.).
-    // Reaplicamos solo cuando detectamos el estado roto, no en cada arranque.
-    const products = getStore<any[]>('products', [])
-    if (products.length > 0 && (!products[0].image || products[0].image.startsWith('http'))) {
-      setStore('products', SEED_PRODUCTS)
-    }
-    const areas = getStore<any[]>('table_areas', [])
-    if (areas.length === 0) {
-      setStore('table_areas', SEED_TABLE_AREAS)
-      setStore('tables', SEED_TABLES)
-      initGridLayouts()
-    }
-    const methods = getStore<any[]>('payment_methods', [])
-    const tiposViejos = ['debit', 'credit', 'transfer', 'debit_card', 'credit_card', 'digital_wallet']
-    if (methods.length === 0 || !methods[0].affects_cash_register ||
-        methods.some((m: any) => tiposViejos.includes(m.type))) {
-      // El seed previo no escribia payment_methods, y cuando lo hacia los
-      // tipos eran "debit_card"/"credit_card"/"transfer"/"digital_wallet"
-      // (sin affects_cash_register). closeCashRegister tira todo a "other"
-      // y el cierre siempre sale con faltante. Reescribimos.
-      setStore('payment_methods', SEED_PAYMENT_METHODS)
-    }
-    const types = getStore<any[]>('order_types', [])
-    if (types.length === 0 || types.some((t: any) => t.code === 'dine_in')) {
-      setStore('order_types', SEED_ORDER_TYPES)
-    }
-    // Instalaciones anteriores al motor de inventario: no tenian ingredientes,
-    // ni recetas, ni combos, y los tres modulos venian apagados. Sembramos solo
-    // lo que falte para no pisar lo que el usuario haya creado.
-    if (getStore<any[]>('ingredients', []).length === 0) {
-      setStore('ingredients', SEED_INGREDIENTS)
-      setStore('product_ingredients', SEED_PRODUCT_INGREDIENTS)
-    }
-    if (getStore<any[]>('combos', []).length === 0) {
-      setStore('combos', SEED_COMBOS)
-    }
-    // Los productos viejos no tenian min_stock, asi que ninguna alerta de
-    // stock bajo podia dispararse nunca, ni el inventario valia lo que costo.
-    const stored = getStore<any[]>('products', [])
-    if (stored.length > 0 && stored.every((p: any) => !p.min_stock)) {
-      const seedByName = new Map(SEED_PRODUCTS.map((p: any) => [p.name, p]))
-      setStore('products', stored.map((p: any) => {
-        const seed: any = seedByName.get(p.name)
-        return seed ? { ...p, min_stock: seed.min_stock, cost: p.cost ?? seed.cost } : p
-      }))
-    }
-    // Encender los tres modulos nuevos UNA sola vez.
-    //
-    // Sin la marca, cada arranque volvia a ponerlos en true y pisaba la
-    // decision del usuario: apagar "Ingredientes" en Ajustes duraba hasta el
-    // siguiente F5. Una migracion no puede seguir corrigiendo un ajuste que su
-    // dueno ya cambio a proposito.
-    if (!localStorage.getItem(STORAGE_PREFIX + 'modules_v2')) {
-      // Instalaciones que guardaban GRUPOS en `products.modifiers`: se pasan a
-    // ids de modificador. Si no, editar el producto le cuelga grupos ajenos.
-    const conModificadores = getStore<any[]>('products', [])
-    if (conModificadores.some((p: any) => Array.isArray(p.modifiers) && p.modifiers.some((m: any) => m && typeof m === 'object'))) {
-      setStore('products', conModificadores.map((p: any) => ({
-        ...p,
-        modifiers: idsDeModificadores(p.modifiers),
-      })))
-    }
-    // Las marcas llegaron despues del seed original.
-    const sinMarca = getStore<any[]>('products', [])
-    if (sinMarca.length > 0 && !sinMarca.some((p: any) => p.brand)) {
-      const porNombre = new Map(SEED_PRODUCTS.map((p: any) => [p.name, p]))
-      setStore('products', sinMarca.map((p: any) => {
-        const seed: any = porNombre.get(p.name)
-        return seed?.brand ? { ...p, brand: seed.brand } : p
-      }))
-    }
-    // Los codigos (barras e interno) llegaron despues del seed original.
-    const sinCodigos = getStore<any[]>('products', [])
-    if (sinCodigos.length > 0 && sinCodigos.every((p: any) => !p.internal_code)) {
-      const porNombre = new Map(SEED_PRODUCTS.map((p: any) => [p.name, p]))
-      setStore('products', sinCodigos.map((p: any) => {
-        const seed: any = porNombre.get(p.name)
-        return seed ? { ...p, barcode: p.barcode || seed.barcode, internal_code: seed.internal_code } : p
-      }))
-    }
-    // Los dos productos por peso llegaron despues del seed original.
-    const catalogo = getStore<any[]>('products', [])
-    if (catalogo.length > 0 && !catalogo.some((p: any) => p.sold_by_weight)) {
-      const porPeso = SEED_PRODUCTS.filter((p: any) => p.sold_by_weight)
-      const yaEstan = new Set(catalogo.map((p: any) => p.name))
-      setStore('products', [...catalogo, ...porPeso.filter((p: any) => !yaEstan.has(p.name))])
-    }
-    const cfg = getStore<any>('restaurant_config', null)
-      if (cfg) {
-        setStore('restaurant_config', {
-          ...cfg,
-          enable_ingredients_module: true,
-          enable_combos_module: true,
-          enable_accounting_module: true,
-        })
-      }
-      localStorage.setItem(STORAGE_PREFIX + 'modules_v2', 'true')
-    }
-    return
-  }
+  if (localStorage.getItem(CLAVE_VERSION) === VERSION_DATOS) return
+
+  const sinEjemplos = localStorage.getItem(CLAVE_SIN_EJEMPLOS)
+  localStorage.clear()
+  if (sinEjemplos) localStorage.setItem(CLAVE_SIN_EJEMPLOS, sinEjemplos)
+
   setStore('categories', SEED_CATEGORIES)
   setStore('products', SEED_PRODUCTS)
   setStore('modifier_groups', SEED_MODIFIER_GROUPS)
@@ -418,11 +338,11 @@ export function initDemoData() {
   setStore('restaurant_config', SEED_RESTAURANT_CONFIG)
   setStore('orders', [])
   setStore('sales', [])
-  setStore('customers', [{ id: 1, name: 'CONSUMIDOR FINAL', identification_type: 'RC', identification_number: '222222222222', email: '', phone: '', address: '', is_active: true }])
+  setStore('customers', [CONSUMIDOR_FINAL])
   setStore('cash_registers', [{
     id: 1,
     employee_id: 1,
-    employee: { id: 1, name: 'Administrador', email: 'admin@demo.com' },
+    employee: { id: 1, name: 'Administrador', email: 'admin@example.com' },
     opening_amount: 200000,
     closing_amount: 0,
     expected_amount: 200000,
@@ -450,8 +370,19 @@ export function initDemoData() {
   setStore('inventory_movements', [])
   setStore('ingredient_movements', [])
   initGridLayouts()
-  localStorage.setItem(STORAGE_PREFIX + 'modules_v2', 'true')
-  localStorage.setItem(STORAGE_PREFIX + 'initialized', 'true')
+  if (!sinEjemplos) sembrarEjemplos(new Date())
+  localStorage.setItem(CLAVE_VERSION, VERSION_DATOS)
+}
+
+/**
+ * Reinicia la demo: borra todo lo guardado y vuelve al login. Con
+ * `conEjemplos` en falso arranca sin ventas, cajas ni pedidos de ejemplo
+ * (solo el catalogo y una caja abierta), para quien quiera probar desde cero.
+ */
+export function reiniciarDemo(conEjemplos: boolean): void {
+  localStorage.clear()
+  if (!conEjemplos) localStorage.setItem(CLAVE_SIN_EJEMPLOS, '1')
+  window.location.assign('/login')
 }
 
 function initGridLayouts() {
