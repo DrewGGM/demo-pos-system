@@ -45,6 +45,13 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import PageHeader from '../../components/PageHeader';
 
 import { formatQuantity } from '../../utils/money';
+
+const TIPO_DE_MOVIMIENTO: Record<string, string> = {
+  purchase: 'Compra',
+  sale: 'Venta',
+  adjustment: 'Ajuste',
+  loss: 'Pérdida',
+};
 const UNIT_OPTIONS = [
   { value: 'unidades', label: 'Unidades' },
   { value: 'kg', label: 'Kilogramos (kg)' },
@@ -562,7 +569,7 @@ const Ingredients: React.FC = () => {
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={movement.type}
+                        label={TIPO_DE_MOVIMIENTO[movement.type] || movement.type}
                         size="small"
                         color={
                           movement.type === 'purchase' ? 'success' :
