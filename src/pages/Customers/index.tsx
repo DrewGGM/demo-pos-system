@@ -447,15 +447,15 @@ const Customers: React.FC = () => {
                   borderColor: 'divider',
                 }}
               >
-                <Avatar sx={{ backgroundColor: 'primary.main' }}>
+                <Avatar sx={{ backgroundColor: 'primary.main', flexShrink: 0 }}>
                   {index + 1}
                 </Avatar>
-                <Box sx={{ flex: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="body2" fontWeight="bold">
                     {customer.name}
                   </Typography>
                 </Box>
-                <Typography variant="body2" fontWeight="bold" color="primary">
+                <Typography variant="body2" fontWeight="bold" color="primary" sx={{ whiteSpace: 'nowrap' }}>
                   {formatMoney(customer.total_spent)}
                 </Typography>
               </Box>

@@ -4,6 +4,7 @@ import lyrooLogo from '../assets/images/lyroo-logo.svg';
 import lyrooMark from '../assets/images/lyroo-mark.svg';
 import {
   AppBar,
+  Alert,
   Box,
   CircularProgress,
   CssBaseline,
@@ -944,6 +945,10 @@ const MainLayout: React.FC = () => {
           mt: 8,
         }}
       >
+        <Alert severity="info" sx={{ display: { xs: 'flex', sm: 'none' }, m: 1 }}>
+          LyrooPOS está hecho para computador y tablet. En el celular la demo se ve
+          recortada: gírala en horizontal o ábrela en una pantalla más grande.
+        </Alert>
         <Suspense fallback={<Box sx={{ display: 'grid', placeItems: 'center', minHeight: '50vh' }}><CircularProgress aria-label="Cargando" /></Box>}>
           <Outlet />
         </Suspense>

@@ -1035,7 +1035,7 @@ const Tables: React.FC = () => {
         {/* Area Selector */}
         <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-            <Typography variant="subtitle2">Area</Typography>
+            <Typography variant="subtitle2">Área</Typography>
             <IconButton size="small" onClick={() => setAreaManageDialog(true)}>
               <SettingsIcon fontSize="small" />
             </IconButton>
@@ -1106,7 +1106,7 @@ const Tables: React.FC = () => {
 
         {/* Grid Layout Options */}
         <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="subtitle2" gutterBottom>Layout de Cuadricula</Typography>
+          <Typography variant="subtitle2" gutterBottom>Distribución en cuadrícula</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
             {gridLayout.rows} filas x {gridLayout.columns} columnas
           </Typography>
@@ -1127,7 +1127,7 @@ const Tables: React.FC = () => {
                 startIcon={<DragIcon />}
                 onClick={() => setEditLayoutMode(!editLayoutMode)}
               >
-                {editLayoutMode ? 'Listo' : 'Editar Layout'}
+                {editLayoutMode ? 'Listo' : 'Editar distribución'}
               </Button>
             )}
           </Box>
@@ -1210,11 +1210,11 @@ const Tables: React.FC = () => {
                 onChange={(e) => setTableForm({ ...tableForm, capacity: Number(e.target.value) })}
               />
               <FormControl fullWidth required>
-                <InputLabel>Area</InputLabel>
+                <InputLabel>Área</InputLabel>
                 <Select
                   value={tableForm.area_id || ''}
                   onChange={(e) => setTableForm({ ...tableForm, area_id: e.target.value ? Number(e.target.value) : undefined })}
-                  label="Area"
+                  label="Área"
                 >
                   {areas.map(area => (
                     <MenuItem key={area.id} value={area.id}>
@@ -1429,7 +1429,7 @@ const Tables: React.FC = () => {
 
       {/* Grid Settings Dialog */}
       <Dialog open={gridSettingsDialog} onClose={() => setGridSettingsDialog(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Configurar Cuadricula</DialogTitle>
+        <DialogTitle>Configurar cuadrícula</DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 2 }}>
             <Box>
