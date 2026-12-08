@@ -93,7 +93,7 @@ export function applyProductStock(
       if (next <= 0) {
         warnings.push(`AGOTADO: ${product.name} (quedan ${next})`)
       } else if (next <= min) {
-        warnings.push(`STOCK BAJO: ${product.name} (quedan ${next}, minimo ${min})`)
+        warnings.push(`STOCK BAJO: ${product.name} (quedan ${next}, mínimo ${min})`)
       }
     }
   }

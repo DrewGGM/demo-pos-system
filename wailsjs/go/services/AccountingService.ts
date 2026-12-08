@@ -9,7 +9,7 @@ const sampleAccounts = [
   { id: 5, code: '1110', name: 'Bancos', class: 1, nature: 'D', level: 3, is_active: true, is_system: true },
   { id: 6, code: '111005', name: 'Banco Nacional', class: 1, nature: 'D', level: 4, is_active: true, is_system: true },
   { id: 7, code: '14', name: 'INVENTARIOS', class: 1, nature: 'D', level: 2, is_active: true, is_system: true },
-  { id: 8, code: '1435', name: 'Mercancias no fabricadas', class: 1, nature: 'D', level: 3, is_active: true, is_system: true },
+  { id: 8, code: '1435', name: 'Mercancías no fabricadas', class: 1, nature: 'D', level: 3, is_active: true, is_system: true },
   { id: 9, code: '2', name: 'PASIVO', class: 2, nature: 'A', level: 1, is_active: true, is_system: true },
   { id: 10, code: '22', name: 'PROVEEDORES', class: 2, nature: 'A', level: 2, is_active: true, is_system: true },
   { id: 11, code: '2205', name: 'Nacionales', class: 2, nature: 'A', level: 3, is_active: true, is_system: true },
@@ -20,11 +20,11 @@ const sampleAccounts = [
   { id: 16, code: '41', name: 'OPERACIONALES', class: 4, nature: 'A', level: 2, is_active: true, is_system: true },
   { id: 17, code: '4135', name: 'Comercio al por menor', class: 4, nature: 'A', level: 3, is_active: true, is_system: true },
   { id: 18, code: '5', name: 'GASTOS', class: 5, nature: 'D', level: 1, is_active: true, is_system: true },
-  { id: 19, code: '51', name: 'OPERACIONALES DE ADMINISTRACION', class: 5, nature: 'D', level: 2, is_active: true, is_system: true },
+  { id: 19, code: '51', name: 'OPERACIONALES DE ADMINISTRACIÓN', class: 5, nature: 'D', level: 2, is_active: true, is_system: true },
   { id: 20, code: '5120', name: 'Arrendamientos', class: 5, nature: 'D', level: 3, is_active: true, is_system: true },
   { id: 21, code: '5135', name: 'Servicios', class: 5, nature: 'D', level: 3, is_active: true, is_system: true },
   { id: 22, code: '6', name: 'COSTO DE VENTAS', class: 6, nature: 'D', level: 1, is_active: true, is_system: true },
-  { id: 23, code: '61', name: 'COSTO DE VENTAS Y PRESTACION DE SERVICIOS', class: 6, nature: 'D', level: 2, is_active: true, is_system: true },
+  { id: 23, code: '61', name: 'COSTO DE VENTAS Y PRESTACIÓN DE SERVICIOS', class: 6, nature: 'D', level: 2, is_active: true, is_system: true },
   { id: 24, code: '6135', name: 'Comercio al por menor', class: 6, nature: 'D', level: 3, is_active: true, is_system: true },
 ];
 
@@ -35,7 +35,7 @@ const sampleEntries = [
     total_debit: 850000, total_credit: 850000,
     lines: [
       { id: 1, entry_id: 1, account_id: 4, account: sampleAccounts[3], debit: 850000, credit: 0, notes: 'Efectivo' },
-      { id: 2, entry_id: 1, account_id: 17, account: sampleAccounts[16], debit: 0, credit: 850000, notes: 'Ventas del dia' },
+      { id: 2, entry_id: 1, account_id: 17, account: sampleAccounts[16], debit: 0, credit: 850000, notes: 'Ventas del día' },
     ],
     created_at: '2026-04-01T22:00:00Z',
   },
@@ -52,8 +52,8 @@ const sampleEntries = [
 ];
 
 const sampleProviders = [
-  { id: 1, name: 'Carnes Premium SAS', nit: '900123456-7', person_type: 'Juridica', phone: '3201234567', product_type: 'Carnes', balance: 450000 },
-  { id: 2, name: 'Juan Perez', nit: '1234567890', person_type: 'Natural', phone: '3105551234', product_type: 'Verduras', balance: 120000 },
+  { id: 1, name: 'Carnes Premium SAS', nit: '900123456-7', person_type: 'juridica', phone: '3201234567', product_type: 'Carnes', balance: 450000 },
+  { id: 2, name: 'Juan Pérez', nit: '1234567890', person_type: 'natural', phone: '3105551234', product_type: 'Verduras', balance: 120000 },
 ];
 
 // Helpers para construir entries derivadas de las ventas reales del demo.
@@ -239,11 +239,11 @@ export async function GetIncomeStatement(_start: string, _end: string) {
 
 export async function GetFinancialNotes(_year: number) {
   return [
-    { id: 1, year: _year, note_number: 1, title: 'Informacion general de la empresa', content: 'Restaurante demostrativo, NIIF Grupo 3.' },
-    { id: 2, year: _year, note_number: 2, title: 'Politicas contables', content: 'Base de acumulacion, moneda COP.' },
+    { id: 1, year: _year, note_number: 1, title: 'Información general de la empresa', content: 'Restaurante demostrativo, NIIF Grupo 3.' },
+    { id: 2, year: _year, note_number: 2, title: 'Políticas contables', content: 'Base de acumulación, moneda COP.' },
     { id: 3, year: _year, note_number: 3, title: 'Efectivo y equivalentes', content: 'Caja y bancos.' },
-    { id: 4, year: _year, note_number: 4, title: 'Ingresos operacionales', content: 'Ventas al publico en general.' },
-    { id: 5, year: _year, note_number: 5, title: 'Gastos operacionales', content: 'Arriendo, servicios publicos, personal.' },
+    { id: 4, year: _year, note_number: 4, title: 'Ingresos operacionales', content: 'Ventas al público en general.' },
+    { id: 5, year: _year, note_number: 5, title: 'Gastos operacionales', content: 'Arriendo, servicios públicos, personal.' },
   ];
 }
 

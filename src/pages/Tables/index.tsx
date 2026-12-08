@@ -323,7 +323,7 @@ const Tables: React.FC = () => {
 
   const handleSaveTable = async () => {
     if (!tableForm.number) {
-      toast.error('El numero de mesa es requerido');
+      toast.error('El número de mesa es requerido');
       return;
     }
     if (!tableForm.area_id) {
@@ -360,7 +360,7 @@ const Tables: React.FC = () => {
     } catch (error: any) {
       const errorMsg = error.message || 'Error al guardar mesa';
       if (errorMsg.includes('duplicate key') || errorMsg.includes('unique constraint')) {
-        toast.error('Ya existe una mesa con ese numero');
+        toast.error('Ya existe una mesa con ese número');
       } else {
         toast.error(errorMsg);
       }
@@ -368,7 +368,7 @@ const Tables: React.FC = () => {
   };
 
   const handleDeleteTable = async (id: number) => {
-    if (await confirm({ message: 'Esta seguro de eliminar esta mesa?', variant: 'danger' })) {
+    if (await confirm({ message: '¿Está seguro de eliminar esta mesa?', variant: 'danger' })) {
       try {
         await wailsOrderService.deleteTable(id);
         toast.success('Mesa eliminada');
@@ -1009,7 +1009,7 @@ const Tables: React.FC = () => {
       >
         {/* Header */}
         <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="h6" gutterBottom>Gestion de Mesas</Typography>
+          <Typography variant="h6" gutterBottom>Gestión de Mesas</Typography>
 
           {/* Edit Mode Toggle */}
           <FormControlLabel
@@ -1189,7 +1189,7 @@ const Tables: React.FC = () => {
             <Box sx={{ display: 'flex', gap: 2 }}>
               <TextField
                 fullWidth
-                label="Numero de Mesa"
+                label="Número de Mesa"
                 value={tableForm.number}
                 onChange={(e) => setTableForm({ ...tableForm, number: e.target.value })}
               />
@@ -1286,7 +1286,7 @@ const Tables: React.FC = () => {
             />
             <TextField
               fullWidth
-              label="Descripcion"
+              label="Descripción"
               value={areaForm.description}
               onChange={(e) => setAreaForm({ ...areaForm, description: e.target.value })}
               multiline
@@ -1339,7 +1339,7 @@ const Tables: React.FC = () => {
                 >
                   <ListItemText
                     primary={area.name}
-                    secondary={`${tables.filter(t => t.area_id === area.id).length} mesa(s) - ${area.description || 'Sin descripcion'}`}
+                    secondary={`${tables.filter(t => t.area_id === area.id).length} mesa(s) - ${area.description || 'Sin descripción'}`}
                   />
                   <ListItemSecondaryAction>
                     <IconButton onClick={() => handleOpenAreaDialog(area)}>

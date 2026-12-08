@@ -195,7 +195,7 @@ const NetworkSettings: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Error loading network config:', error);
-      toast.error('Error cargando configuracion de red');
+      toast.error('Error cargando la configuración de red');
     } finally {
       setLoading(false);
     }
@@ -216,9 +216,9 @@ const NetworkSettings: React.FC = () => {
     setSaving(true);
     try {
       await wailsConfigService.saveNetworkConfig(networkConfig);
-      toast.success('Configuracion de puertos guardada. Reinicia la aplicacion para aplicar cambios.');
+      toast.success('Configuración de puertos guardada. Reinicia la aplicación para aplicar los cambios.');
     } catch (error: any) {
-      toast.error(error?.message || 'Error guardando configuracion');
+      toast.error(error?.message || 'Error guardando la configuración');
     } finally {
       setSaving(false);
     }
@@ -239,7 +239,7 @@ const NetworkSettings: React.FC = () => {
         toast.success('Configuración guardada');
       }
     } catch (error: any) {
-      toast.error(error?.message || 'Error guardando configuracion');
+      toast.error(error?.message || 'Error guardando la configuración');
     } finally {
       setSavingMobileConfig(false);
     }
@@ -350,7 +350,7 @@ const NetworkSettings: React.FC = () => {
   return (
     <Box>
       <Alert severity="info" sx={{ mb: 3 }}>
-        Configuracion de puertos de red y servicios expuestos. Los cambios en los puertos requieren reiniciar la aplicacion.
+        Configuración de puertos de red y servicios expuestos. Los cambios en los puertos requieren reiniciar la aplicación.
       </Alert>
 
       <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)} sx={{ mb: 2 }}>
@@ -384,7 +384,7 @@ const NetworkSettings: React.FC = () => {
                   <Typography variant="h6">WebSocket Server</Typography>
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  Comunicacion en tiempo real con apps moviles (Cocina, Meseros)
+                  Comunicación en tiempo real con apps móviles (Cocina, Meseros)
                 </Typography>
                 <Grid container spacing={2}>
                   <Grid item xs={12}>
@@ -420,7 +420,7 @@ const NetworkSettings: React.FC = () => {
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                   <CloudIcon sx={{ mr: 1, color: 'secondary.main' }} />
-                  <Typography variant="h6">API de Configuracion (PWA)</Typography>
+                  <Typography variant="h6">API de Configuración (PWA)</Typography>
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                   API REST para la PWA de pedidos remotos
@@ -537,7 +537,7 @@ const NetworkSettings: React.FC = () => {
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                   <WifiIcon sx={{ mr: 1, color: 'primary.main' }} />
-                  <Typography variant="h6">Configuracion de Apps Moviles</Typography>
+                  <Typography variant="h6">Configuración de Apps Móviles</Typography>
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                   Cómo se envían los pedidos a cocina y opciones de apps móviles
@@ -604,7 +604,7 @@ const NetworkSettings: React.FC = () => {
                         startIcon={<SaveIcon />}
                         size="small"
                       >
-                        {savingMobileConfig ? 'Guardando...' : 'Guardar Apps Moviles'}
+                        {savingMobileConfig ? 'Guardando...' : 'Guardar Apps Móviles'}
                       </Button>
                     </Box>
                   </Grid>

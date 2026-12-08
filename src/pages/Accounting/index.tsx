@@ -233,7 +233,7 @@ const Accounting: React.FC = () => {
             <Tab label="Libro Diario" />
             <Tab label="Libro Mayor" />
             <Tab label="Estados Financieros" />
-            <Tab label="Ingreso Rapido" />
+            <Tab label="Ingreso Rápido" />
             <Tab label="Proveedores" />
             <Tab icon={<HelpIcon />} iconPosition="start" label="Guía de Uso" />
           </Tabs>
@@ -322,7 +322,7 @@ const ChartOfAccounts: React.FC = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <TextField
           size="small"
-          placeholder="Buscar por codigo o nombre..."
+          placeholder="Buscar por código o nombre..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           InputProps={{
@@ -345,7 +345,7 @@ const ChartOfAccounts: React.FC = () => {
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
-              <TableCell>Codigo</TableCell>
+              <TableCell>Código</TableCell>
               <TableCell>Nombre</TableCell>
               <TableCell>Clase</TableCell>
               <TableCell>Naturaleza</TableCell>
@@ -380,7 +380,7 @@ const ChartOfAccounts: React.FC = () => {
                     sx={classChipSx[acc.class] || {}}
                   />
                 </TableCell>
-                <TableCell>{acc.nature === 'D' ? 'Debito' : 'Credito'}</TableCell>
+                <TableCell>{acc.nature === 'D' ? 'Débito' : 'Crédito'}</TableCell>
                 <TableCell>{acc.level}</TableCell>
                 <TableCell>
                   <Chip
@@ -421,7 +421,7 @@ const ChartOfAccounts: React.FC = () => {
         <DialogTitle>Nueva Cuenta</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
           <TextField
-            label="Codigo"
+            label="Código"
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value })}
             fullWidth
@@ -442,8 +442,8 @@ const ChartOfAccounts: React.FC = () => {
               label="Naturaleza"
               onChange={(e) => setForm({ ...form, nature: e.target.value })}
             >
-              <MenuItem value="D">Debito (D)</MenuItem>
-              <MenuItem value="A">Credito (A)</MenuItem>
+              <MenuItem value="D">Débito (D)</MenuItem>
+              <MenuItem value="A">Crédito (A)</MenuItem>
             </Select>
           </FormControl>
         </DialogContent>
@@ -706,8 +706,8 @@ const JournalEntries: React.FC = () => {
                             <TableRow>
                               <TableCell>Cuenta</TableCell>
                               <TableCell>Nombre</TableCell>
-                              <TableCell align="right">Debito</TableCell>
-                              <TableCell align="right">Credito</TableCell>
+                              <TableCell align="right">Débito</TableCell>
+                              <TableCell align="right">Crédito</TableCell>
                               <TableCell>Notas</TableCell>
                             </TableRow>
                           </TableHead>
@@ -762,7 +762,7 @@ const JournalEntries: React.FC = () => {
               slotProps={{ textField: { size: 'small', sx: { minWidth: 160 } } }}
             />
             <TextField
-              label="Descripcion"
+              label="Descripción"
               value={entryDesc}
               onChange={(e) => setEntryDesc(e.target.value)}
               size="small"
@@ -785,8 +785,8 @@ const JournalEntries: React.FC = () => {
               <TableHead>
                 <TableRow>
                   <TableCell sx={{ minWidth: 250 }}>Cuenta</TableCell>
-                  <TableCell sx={{ width: 140 }}>Debito</TableCell>
-                  <TableCell sx={{ width: 140 }}>Credito</TableCell>
+                  <TableCell sx={{ width: 140 }}>Débito</TableCell>
+                  <TableCell sx={{ width: 140 }}>Crédito</TableCell>
                   <TableCell>Notas</TableCell>
                   <TableCell width={50} />
                 </TableRow>
@@ -864,10 +864,10 @@ const JournalEntries: React.FC = () => {
           {/* Totals */}
           <Box sx={{ display: 'flex', gap: 3, justifyContent: 'flex-end', alignItems: 'center' }}>
             <Typography variant="body2">
-              <strong>Total Debito:</strong> {formatMoney(totalDebit)}
+              <strong>Total débito:</strong> {formatMoney(totalDebit)}
             </Typography>
             <Typography variant="body2">
-              <strong>Total Credito:</strong> {formatMoney(totalCredit)}
+              <strong>Total crédito:</strong> {formatMoney(totalCredit)}
             </Typography>
             <Typography variant="body2" color={isBalanced ? 'success.main' : 'error.main'} fontWeight="bold">
               Diferencia: {formatMoney(diff)}
@@ -875,7 +875,7 @@ const JournalEntries: React.FC = () => {
           </Box>
 
           {!isBalanced && (
-            <Alert severity="error">El asiento no esta balanceado. Debito y Credito deben ser iguales.</Alert>
+            <Alert severity="error">El asiento no está balanceado. Débito y crédito deben ser iguales.</Alert>
           )}
         </DialogContent>
         <DialogActions>
@@ -987,7 +987,7 @@ const GeneralLedger: React.FC = () => {
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
-              <TableCell>Codigo</TableCell>
+              <TableCell>Código</TableCell>
               <TableCell>Cuenta</TableCell>
               <TableCell align="right">Saldo Inicial</TableCell>
               <TableCell align="right">Debitos</TableCell>
@@ -1039,7 +1039,7 @@ const FinancialStatements: React.FC = () => {
   const currentYear = new Date().getFullYear();
 
   const handleCloseYear = async () => {
-    if (!(await confirm({ message: `Esta seguro de realizar el Cierre Anual ${currentYear}? Esta operacion no se puede deshacer.`, variant: 'danger' }))) return;
+    if (!(await confirm({ message: `¿Está seguro de realizar el cierre anual ${currentYear}? Esta operación no se puede deshacer.`, variant: 'danger' }))) return;
     try {
       const s = (window as any).go?.services?.AccountingService;
       const result = await s.CloseYear(currentYear);
@@ -1519,7 +1519,7 @@ const QuickEntry: React.FC = () => {
               </Select>
             </FormControl>
             <TextField
-              label="Descripcion"
+              label="Descripción"
               size="small"
               value={expDesc}
               onChange={(e) => setExpDesc(e.target.value)}
@@ -1748,7 +1748,7 @@ const Providers: React.FC = () => {
               <TableCell>Nombre</TableCell>
               <TableCell>NIT</TableCell>
               <TableCell>Tipo</TableCell>
-              <TableCell>Telefono</TableCell>
+              <TableCell>Teléfono</TableCell>
               <TableCell>Producto</TableCell>
               <TableCell align="right">Saldo</TableCell>
               <TableCell align="right">Acciones</TableCell>
@@ -1761,7 +1761,7 @@ const Providers: React.FC = () => {
                 <TableCell>{p.nit}</TableCell>
                 <TableCell>
                   <Chip
-                    label={p.person_type === 'natural' ? 'Natural' : 'Juridica'}
+                    label={p.person_type === 'natural' ? 'Natural' : 'Jurídica'}
                     size="small"
                     color={p.person_type === 'natural' ? 'primary' : 'secondary'}
                     variant="outlined"
@@ -1821,11 +1821,11 @@ const Providers: React.FC = () => {
               onChange={(e) => setForm({ ...form, person_type: e.target.value })}
             >
               <MenuItem value="natural">Natural</MenuItem>
-              <MenuItem value="juridica">Juridica</MenuItem>
+              <MenuItem value="juridica">Jurídica</MenuItem>
             </Select>
           </FormControl>
           <TextField
-            label="Telefono"
+            label="Teléfono"
             size="small"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}

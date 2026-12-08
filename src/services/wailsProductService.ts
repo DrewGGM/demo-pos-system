@@ -279,7 +279,7 @@ class WailsProductService {
    */
   async resolveScannedCode(code: string): Promise<{ product: Product; weightKg: number; weighted: boolean; quantity: number }> {
     const limpio = (code || '').trim();
-    if (!limpio) throw new Error('Codigo vacio');
+    if (!limpio) throw new Error('Código vacío');
 
     const activos = await this.getProducts();
     const porCodigoDeBarras = (candidatos: string[]): Product | undefined =>
@@ -309,7 +309,7 @@ class WailsProductService {
 
     // 3) Codigo de barras normal, con sus variantes.
     const producto = porCodigoDeBarras([limpio, ...variantesDeGTIN(limpio)]);
-    if (!producto) throw new Error(`Codigo no encontrado: ${limpio}`);
+    if (!producto) throw new Error(`Código no encontrado: ${limpio}`);
     return { product: producto, weightKg: 0, weighted: false, quantity: 1 };
   }
 
