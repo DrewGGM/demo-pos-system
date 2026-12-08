@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Box } from '@mui/material';
 
@@ -6,25 +6,28 @@ import MainLayout from './layouts/MainLayout';
 import AuthLayout from './layouts/AuthLayout';
 
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import POS from './pages/POS';
-import Orders from './pages/Orders';
-import Products from './pages/Products';
-import Sales from './pages/Sales';
-import Reports from './pages/Reports';
-import Settings from './pages/Settings';
-import CashRegister from './pages/CashRegister';
-import CashRegisterHistory from './pages/CashRegisterHistory';
-import Tables from './pages/Tables';
-import Customers from './pages/Customers';
-import Employees from './pages/Employees';
-import Inventory from './pages/Inventory';
-import Ingredients from './pages/Ingredients';
-import Combos from './pages/Combos';
-import Profile from './pages/Profile';
-import ProfitReport from './pages/ProfitReport';
-import Accounting from './pages/Accounting';
-import Permissions from './pages/Permissions';
+
+// Cada pantalla en su propio archivo: el primer ingreso solo descarga el
+// login y el layout, no las 19 pantallas juntas.
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const POS = lazy(() => import('./pages/POS'));
+const Orders = lazy(() => import('./pages/Orders'));
+const Products = lazy(() => import('./pages/Products'));
+const Sales = lazy(() => import('./pages/Sales'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Settings = lazy(() => import('./pages/Settings'));
+const CashRegister = lazy(() => import('./pages/CashRegister'));
+const CashRegisterHistory = lazy(() => import('./pages/CashRegisterHistory'));
+const Tables = lazy(() => import('./pages/Tables'));
+const Customers = lazy(() => import('./pages/Customers'));
+const Employees = lazy(() => import('./pages/Employees'));
+const Inventory = lazy(() => import('./pages/Inventory'));
+const Ingredients = lazy(() => import('./pages/Ingredients'));
+const Combos = lazy(() => import('./pages/Combos'));
+const Profile = lazy(() => import('./pages/Profile'));
+const ProfitReport = lazy(() => import('./pages/ProfitReport'));
+const Accounting = lazy(() => import('./pages/Accounting'));
+const Permissions = lazy(() => import('./pages/Permissions'));
 
 import { useAuth } from './hooks';
 

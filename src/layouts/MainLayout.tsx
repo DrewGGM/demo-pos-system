@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import lyrooLogo from '../assets/images/lyroo-logo.svg';
 import lyrooMark from '../assets/images/lyroo-mark.svg';
 import {
   AppBar,
   Box,
+  CircularProgress,
   CssBaseline,
   Divider,
   Drawer,
@@ -28,7 +29,6 @@ import {
   Menu as MenuIcon,
   Dashboard as DashboardIcon,
   PointOfSale as POSIcon,
-  Restaurant as RestaurantIcon,
   Receipt as ReceiptIcon,
   Inventory as InventoryIcon,
   Warehouse as WarehouseIcon,
@@ -53,7 +53,6 @@ import {
   Fastfood as FastfoodIcon,
   VerifiedUser as DIANIcon,
   OpenInNew as OpenInNewIcon,
-  Email as EmailIcon,
   Support as SupportIcon,
   Close as CloseIcon,
 } from '@mui/icons-material';
@@ -624,7 +623,7 @@ const MainLayout: React.FC = () => {
             '&:hover': { color: 'primary.main' },
           }}
           component="a"
-          href="mailto:support@lyroo.com.co"
+          href="mailto:soporte@lyroo.com.co"
         >
           <SupportIcon fontSize="small" />
           Soporte
@@ -634,15 +633,11 @@ const MainLayout: React.FC = () => {
       {/* Powered by Lyroo */}
       <Box sx={{ p: 2, pt: 0, textAlign: 'center', borderTop: '1px solid', borderColor: 'divider', mt: 'auto' }}>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
-          Powered by
+          Hecho por
         </Typography>
-        <Box
-          component="img"
-          src={lyrooLogo}
-          alt="Lyroo Technologies"
-          sx={{ height: 36, opacity: 0.9, cursor: 'pointer' }}
-          onClick={() => window.open('https://lyroo.com.co', '_blank', 'noopener,noreferrer')}
-        />
+        <a href="https://lyroo.com.co" target="_blank" rel="noopener noreferrer">
+          <Box component="img" src={lyrooLogo} alt="Lyroo" sx={{ height: 36, opacity: 0.9 }} />
+        </a>
       </Box>
     </div>
   );
@@ -949,7 +944,9 @@ const MainLayout: React.FC = () => {
           mt: 8,
         }}
       >
-        <Outlet />
+        <Suspense fallback={<Box sx={{ display: 'grid', placeItems: 'center', minHeight: '50vh' }}><CircularProgress aria-label="Cargando" /></Box>}>
+          <Outlet />
+        </Suspense>
       </Box>
       <DemoPlanSwitcher />
     </Box>
