@@ -29,7 +29,7 @@ const COMERCIO = [
   'inventory', 'customers_module',
   'dian_invoicing', 'invoice_limits',
   'multi_caja', 'customer_display', 'sold_by_weight', 'catalogo_productos',
-  'tef_integrations', 'admin_remota', 'sistema',
+  'tef_integrations', 'admin_remota', 'reports_pwa', 'sistema',
 ];
 const RESTAURANTE = [
   ...ESENCIAL,
@@ -37,13 +37,12 @@ const RESTAURANTE = [
   'dian_invoicing', 'invoice_limits',
   'tables', 'split_bill', 'kitchen_app', 'waiter_app',
   'service_charge', 'multi_printer', 'ingredients', 'reports_pwa',
-  'multi_caja', 'customer_display', 'menu_digital', 'sold_by_weight',
+  'multi_caja', 'customer_display', 'menu_digital', 'sold_by_weight', 'catalogo_productos',
   'tef_integrations', 'admin_remota', 'sistema', 'self_service',
 ];
 const BUSINESS = [
   ...RESTAURANTE,
-  'profit_report', 'bold', 'rappi', 'google_sheets', 'mcp_ai',
-  'multi_branch', 'tunneling', 'catalogo_productos', 'accounting',
+  'profit_report', 'mcp_ai', 'multi_branch', 'accounting',
 ];
 
 export const DEMO_PLANS: DemoPlan[] = [
@@ -73,7 +72,8 @@ export const DEMO_PLANS: DemoPlan[] = [
       'Facturación electrónica DIAN ilimitada',
       'Inventario y clientes, con alertas de stock',
       'Venta por peso con balanza',
-      'Datáfono Bold',
+      'Datáfono Bold (en beta)',
+      'App de Reportes en el celular',
       '2 equipos y 3 usuarios con roles',
     ],
   },
@@ -82,11 +82,11 @@ export const DEMO_PLANS: DemoPlan[] = [
     name: 'Restaurante',
     tagline: 'Restaurantes, cafeterías y bares',
     monthlyPrice: 64900,
-    badge: 'Más popular',
+    badge: 'Recomendado para restaurantes',
     features: RESTAURANTE,
     hasDian: true,
     highlights: [
-      'DIAN, inventario, venta por peso y Bold, como Comercio',
+      'DIAN, inventario, venta por peso y datáfono (beta), como Comercio',
       'Mesas y áreas, división de cuentas y cargo de servicio',
       'App de Cocina (KDS) y App de Meseros para Android',
       'Carta digital con QR',
@@ -105,7 +105,7 @@ export const DEMO_PLANS: DemoPlan[] = [
       'Hasta 10 sedes en una misma cuenta',
       'Contabilidad NIIF (libros y estados financieros)',
       'Costos y márgenes por producto',
-      'Informes automáticos en Google Sheets',
+      'App de Reportes con el consolidado de las sedes',
       '5 equipos y 10 usuarios, soporte prioritario por WhatsApp',
     ],
   },
