@@ -36,15 +36,12 @@ import {
   WifiTethering as ServerIcon,
   Kitchen as KitchenIcon,
   RestaurantMenu as WaiterIcon,
-  CloudSync as CloudSyncIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth, useDIANMode } from '../../hooks';
 import { usePermissions } from '../../hooks';
 import { wailsDashboardService } from '../../services/wailsDashboardService';
 import { wailsWebSocketService, WebSocketStatus } from '../../services/wailsWebSocketService';
-import { wailsGoogleSheetsService } from '../../services/wailsGoogleSheetsService';
-import { showSuccess, showError } from '../../utils/toastUtils';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -91,23 +88,11 @@ const Dashboard: React.FC = () => {
   const [lowStockProducts, setLowStockProducts] = useState<any[]>([]);
   const [hourlySales, setHourlySales] = useState<any[]>([]);
   const [wsStatus, setWsStatus] = useState<WebSocketStatus | null>(null);
-  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
   }, [isDIANMode]); // Reload when DIAN mode changes
 
-  const handleSyncGoogleSheets = async () => {
-    try {
-      setSyncing(true);
-      await wailsGoogleSheetsService.syncNow();
-      showSuccess('googleSheets.syncSuccess');
-    } catch (error: any) {
-      showError('googleSheets.syncError', error);
-    } finally {
-      setSyncing(false);
-    }
-  };
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -472,21 +457,6 @@ const Dashboard: React.FC = () => {
                   Reportes
                 </Button>
               </Grid>
-              {can('reports.export') && (
-                <Grid item xs={12}>
-                  <Button
-                    fullWidth
-                    variant="outlined"
-                    color="success"
-                    startIcon={<CloudSyncIcon />}
-                    onClick={handleSyncGoogleSheets}
-                    disabled={syncing}
-                    sx={{ py: 2 }}
-                  >
-                    {syncing ? 'Enviando...' : 'Enviar Reporte a Google Sheets'}
-                  </Button>
-                </Grid>
-              )}
             </Grid>
 
             {canViewFinancials && (
