@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import lyrooLogo from '../assets/images/lyroo-logo.svg';
 import lyrooMark from '../assets/images/lyroo-mark.svg';
 import {
   AppBar,
+  Alert,
   Box,
+  CircularProgress,
   CssBaseline,
   Divider,
   Drawer,
@@ -28,7 +30,6 @@ import {
   Menu as MenuIcon,
   Dashboard as DashboardIcon,
   PointOfSale as POSIcon,
-  Restaurant as RestaurantIcon,
   Receipt as ReceiptIcon,
   Inventory as InventoryIcon,
   Warehouse as WarehouseIcon,
@@ -53,7 +54,6 @@ import {
   Fastfood as FastfoodIcon,
   VerifiedUser as DIANIcon,
   OpenInNew as OpenInNewIcon,
-  Email as EmailIcon,
   Support as SupportIcon,
   Close as CloseIcon,
 } from '@mui/icons-material';
@@ -65,6 +65,7 @@ import { wailsLicenseService } from '../services/wailsLicenseService';
 import DemoPlanSwitcher from '../components/DemoPlanSwitcher';
 import { DEMO_PLAN_CHANGED_EVENT } from '../services/demoPlans';
 
+import { roleLabel } from '../utils/statusUtils';
 // Module visibility configuration from backend
 interface ModuleVisibility {
   enable_inventory_module: boolean;
@@ -214,6 +215,7 @@ const menuItems: MenuItem[] = [
     path: '/accounting',
     roles: ['admin'],
     moduleKey: 'enable_accounting_module',
+    licenseFeature: 'accounting',
   },
   {
     text: 'Configuración',
@@ -520,8 +522,8 @@ const MainLayout: React.FC = () => {
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700 }}>{user?.name}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'capitalize' }}>
-            {user?.role}
+          <Typography variant="caption" color="text.secondary">
+            {user ? roleLabel(user.role) : ''}
           </Typography>
         </Box>
       </Box>
@@ -623,7 +625,7 @@ const MainLayout: React.FC = () => {
             '&:hover': { color: 'primary.main' },
           }}
           component="a"
-          href="mailto:support@lyroo.com.co"
+          href="mailto:soporte@lyroo.com.co"
         >
           <SupportIcon fontSize="small" />
           Soporte
@@ -633,15 +635,11 @@ const MainLayout: React.FC = () => {
       {/* Powered by Lyroo */}
       <Box sx={{ p: 2, pt: 0, textAlign: 'center', borderTop: '1px solid', borderColor: 'divider', mt: 'auto' }}>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
-          Powered by
+          Hecho por
         </Typography>
-        <Box
-          component="img"
-          src={lyrooLogo}
-          alt="Lyroo Technologies"
-          sx={{ height: 36, opacity: 0.9, cursor: 'pointer' }}
-          onClick={() => window.open('https://lyroo.com.co', '_blank')}
-        />
+        <a href="https://lyroo.com.co" target="_blank" rel="noopener noreferrer">
+          <Box component="img" src={lyrooLogo} alt="Lyroo" sx={{ height: 36, opacity: 0.9 }} />
+        </a>
       </Box>
     </div>
   );
@@ -663,7 +661,7 @@ const MainLayout: React.FC = () => {
         <Toolbar>
           <IconButton
             color="inherit"
-            aria-label="open drawer"
+            aria-label="Abrir menú"
             edge="start"
             onClick={handleDrawerToggle}
             sx={{ mr: 2, display: { sm: 'none' } }}
@@ -948,7 +946,13 @@ const MainLayout: React.FC = () => {
           mt: 8,
         }}
       >
-        <Outlet />
+        <Alert severity="info" sx={{ display: { xs: 'flex', sm: 'none' }, m: 1 }}>
+          LyrooPOS está hecho para computador y tablet. En el celular la demo se ve
+          recortada: gírala en horizontal o ábrela en una pantalla más grande.
+        </Alert>
+        <Suspense fallback={<Box sx={{ display: 'grid', placeItems: 'center', minHeight: '50vh' }}><CircularProgress aria-label="Cargando" /></Box>}>
+          <Outlet />
+        </Suspense>
       </Box>
       <DemoPlanSwitcher />
     </Box>

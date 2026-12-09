@@ -14,6 +14,9 @@ import {
   ToggleButton,
   CircularProgress,
   Avatar,
+  Divider,
+  Link,
+  Stack,
 } from '@mui/material';
 import {
   Visibility,
@@ -22,13 +25,24 @@ import {
   Person as PersonIcon,
   Pin as PinIcon,
   Restaurant as RestaurantIcon,
+  PointOfSale as CashierIcon,
+  AdminPanelSettings as AdminIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks';
 
 import { wailsConfigService } from '../../services/wailsConfigService';
 
+import { reiniciarDemo } from '../../services/mockBackend';
 type LoginMode = 'credentials' | 'pin';
+
+// Usuarios de ejemplo de la demo (SEED_EMPLOYEES en mockBackend). Se muestran
+// en la pantalla porque la demo es publica: nadie deberia tener que buscar
+// la clave en el README para poder probarla.
+const USUARIOS_DEMO = [
+  { rol: 'administrador', usuario: 'admin', clave: 'admin', pin: '12345', icono: <AdminIcon /> },
+  { rol: 'cajero', usuario: 'cajero', clave: 'cajero', pin: '11111', icono: <CashierIcon /> },
+];
 
 interface RestaurantConfig {
   name?: string;
@@ -94,6 +108,21 @@ const Login: React.FC = () => {
     }
   };
 
+  const entrarComo = async (usuario: string, clave: string) => {
+    setLoading(true);
+    setError('');
+    try {
+      await login(usuario, clave);
+    } catch (err: any) {
+      setError(
+        `${err.message || 'Error al iniciar sesión'}. Si cambiaste la contraseña en esta demo, ` +
+        'usa la nueva o reinicia la demo con el enlace de abajo.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handlePinLogin = async () => {
     if (pin.length < 4) {
       setError('El PIN debe tener al menos 4 dígitos');
@@ -113,21 +142,27 @@ const Login: React.FC = () => {
     }
   };
 
+  // El teclado NO envia solo.
+  //
+  // Antes, al pulsar el cuarto digito se programaba un `handlePinLogin()` a los
+  // 100 ms. Esa funcion venia del render anterior, donde `pin` todavia tenia
+  // TRES digitos, asi que entraba por la rama `pin.length < 4` y respondia
+  // "El PIN debe tener al menos 4 digitos" — con cuatro digitos en pantalla.
+  // Y aunque la cifra hubiera sido la buena, enviar a los cuatro digitos rompe
+  // cualquier PIN de cinco o seis (los del propio seed son de cinco): el
+  // sistema los admite de 4 a 6, y nadie puede adivinar cuando termino de
+  // teclear. Se entra con el boton "Ingresar", que ya se habilita a los cuatro.
   const handlePinPadClick = (value: string) => {
     if (value === 'C') {
       setPin('');
       setError('');
-    } else if (value === '⌫') {
+      return;
+    }
+    if (value === '⌫') {
       setPin(pin.slice(0, -1));
-    } else if (pin.length < 6) {
-      setPin(pin + value);
+      return;
     }
-    
-    if (pin.length === 3 && value !== 'C' && value !== '⌫') {
-      setTimeout(() => {
-        handlePinLogin();
-      }, 100);
-    }
+    if (pin.length < 6) setPin(pin + value);
   };
 
   return (
@@ -180,12 +215,51 @@ const Login: React.FC = () => {
               <RestaurantIcon sx={{ fontSize: 60, color: 'primary.main', mb: 2 }} />
             )}
             <Typography variant="h4" component="h1" gutterBottom>
-              {restaurantConfig?.name || restaurantConfig?.business_name || 'Restaurant POS'}
+              {restaurantConfig?.name || restaurantConfig?.business_name || 'LyrooPOS'}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Sistema de Punto de Venta
+              Demo de LyrooPOS · punto de venta
             </Typography>
           </Box>
+
+          <Box
+            sx={{
+              mb: 3, p: 2, borderRadius: 2,
+              bgcolor: (th) => `${th.palette.primary.main}12`,
+              border: '1px solid', borderColor: (th) => `${th.palette.primary.main}33`,
+            }}
+          >
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
+              Prueba la demo con un clic
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              Los datos son de ejemplo y todo lo que hagas se guarda solo en este navegador.
+            </Typography>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+              {USUARIOS_DEMO.map((u) => (
+                <Button
+                  key={u.usuario}
+                  fullWidth
+                  variant={u.usuario === 'admin' ? 'contained' : 'outlined'}
+                  startIcon={u.icono}
+                  disabled={loading}
+                  onClick={() => entrarComo(u.usuario, u.clave)}
+                >
+                  Entrar como {u.rol}
+                </Button>
+              ))}
+            </Stack>
+            <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>
+              {USUARIOS_DEMO.map((u) => `${u.rol[0].toUpperCase()}${u.rol.slice(1)}: ${u.usuario} / ${u.clave}, PIN ${u.pin}`).join(' · ')}
+            </Typography>
+            <Link component="button" type="button" variant="caption" onClick={() => reiniciarDemo(true)} sx={{ mt: 0.5 }}>
+              ¿Cambiaste la clave y no la recuerdas? Reinicia la demo
+            </Link>
+          </Box>
+
+          <Divider sx={{ mb: 3 }}>
+            <Typography variant="caption" color="text.secondary">o ingresa con usuario o PIN</Typography>
+          </Divider>
 
           <ToggleButtonGroup
             value={mode}
@@ -226,7 +300,6 @@ const Login: React.FC = () => {
                   ),
                 }}
                 sx={{ mb: 2 }}
-                autoFocus
                 disabled={loading}
               />
 
@@ -248,6 +321,7 @@ const Login: React.FC = () => {
                       <IconButton
                         onClick={() => setShowPassword(!showPassword)}
                         edge="end"
+                        aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                       >
                         {showPassword ? <VisibilityOff /> : <Visibility />}
                       </IconButton>
@@ -299,6 +373,7 @@ const Login: React.FC = () => {
                         fullWidth
                         variant="outlined"
                         onClick={() => handlePinPadClick(digit)}
+                        aria-label={digit === 'C' ? 'Borrar PIN' : digit === '⌫' ? 'Borrar último dígito' : digit}
                         sx={{
                           height: 60,
                           fontSize: '1.25rem',

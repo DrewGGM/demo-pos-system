@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Grid,
@@ -36,9 +36,7 @@ import {
   Search as SearchIcon,
   Inventory as InventoryIcon,
   Category as CategoryIcon,
-  Warning as WarningIcon,
   Upload as UploadIcon,
-  QrCode as QrCodeIcon,
   Refresh as RefreshIcon,
   AddCircleOutline as ModifierIcon,
   Close as CloseIcon,
@@ -61,7 +59,8 @@ import {
   setSelectedCategory,
   setSearchQuery,
 } from '../../store/slices/productsSlice';
-import { Product, Category, Ingredient, ProductIngredient } from '../../types/models';
+import { Product, Category, Ingredient } from '../../types/models';
+import { useDemoFeature } from '../../hooks/useDemoFeature';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import PageHeader from '../../components/PageHeader';
@@ -80,7 +79,11 @@ import {
   RemoveModifierFromProduct
 } from '../../../wailsjs/go/services/ProductService';
 
+import { formatMoney } from '../../utils/money';
 const Products: React.FC = () => {
+  // La venta por peso va con el plan, igual que en la app real va con la
+  // licencia: en Esencial el interruptor ni aparece.
+  const puedeVenderPorPeso = useDemoFeature('sold_by_weight');
   const dispatch = useDispatch<AppDispatch>();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -92,6 +95,14 @@ const Products: React.FC = () => {
     loading,
     lowStockProducts,
   } = useSelector((state: RootState) => state.products);
+
+  // Marcas ya presentes en el catalogo, para sugerirlas al escribir.
+  const marcasExistentes = useMemo(
+    () => Array.from(new Set(
+      products.map((p: any) => (p.brand || '').trim()).filter(Boolean)
+    )).sort((a, b) => a.localeCompare(b, 'es')),
+    [products],
+  );
 
   const [selectedTab, setSelectedTab] = useState(0);
   const [productDialog, setProductDialog] = useState(false);
@@ -108,6 +119,8 @@ const Products: React.FC = () => {
     barcode: '',
     is_active: true,
     has_variable_price: false,
+    sold_by_weight: false,
+    brand: '',
     track_inventory: true,
     tax_type_id: 5, // IVA 0% (Exento) por defecto — en restaurantes la mayoría de items no aplican IVA
     unit_measure_id: 796, // Porción by default (appropriate for restaurants)
@@ -226,6 +239,7 @@ const Products: React.FC = () => {
         barcode: '',
         active: true,
         has_variable_price: false, // Variable price disabled by default
+        sold_by_weight: false, // Se vende por unidad salvo que se diga lo contrario
         track_inventory: true, // Track inventory by default
         tax_type_id: 5, // IVA 0% (Exento) por defecto — en restaurantes la mayoría no aplican IVA
         unit_measure_id: 796, // Porción by default
@@ -639,7 +653,7 @@ const Products: React.FC = () => {
               </Typography>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, alignItems: 'center' }}>
                 <Typography variant="h6" color="primary">
-                  ${product.price.toLocaleString('es-CO')}
+                  {formatMoney(product.price)}
                 </Typography>
                 {product.track_inventory !== false ? (
                   <Chip
@@ -888,6 +902,22 @@ const Products: React.FC = () => {
                 onChange={(e) => setProductForm({ ...productForm, barcode: e.target.value })}
               />
             </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Marca"
+                value={productForm.brand || ''}
+                onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })}
+                helperText="Ej.: Frutal, Burbuja… Se cruza con la categoría en Reportes → Marcas"
+                inputProps={{ list: 'marcas-existentes' }}
+              />
+              {/* Sugerir las marcas ya usadas evita que el mismo proveedor
+                  entre como "Postobon", "postobón" y "POSTOBON", que el
+                  informe contaria por separado. */}
+              <datalist id="marcas-existentes">
+                {marcasExistentes.map((m) => <option key={m} value={m} />)}
+              </datalist>
+            </Grid>
             <Grid item xs={12}>
               <TextField
                 fullWidth
@@ -936,6 +966,29 @@ const Products: React.FC = () => {
                 label="Precio Variable (requiere digitar precio en venta)"
               />
             </Grid>
+            {puedeVenderPorPeso && (
+              <Grid item xs={12} sm={6}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={productForm.sold_by_weight || false}
+                      onChange={(e) => {
+                        const activado = e.target.checked;
+                        // Al activarlo la unidad pasa a Kilogramo (KGM 1101),
+                        // que es lo que tiene que declarar la factura. Al
+                        // apagarlo se deja la unidad como la tuviera puesta.
+                        setProductForm({
+                          ...productForm,
+                          sold_by_weight: activado,
+                          ...(activado ? { unit_measure_id: 1101 } : {}),
+                        });
+                      }}
+                    />
+                  }
+                  label="Se vende por peso (precio por kg — fruver/carnicería)"
+                />
+              </Grid>
+            )}
             <Grid item xs={12} sm={6}>
               <FormControlLabel
                 control={
@@ -950,12 +1003,15 @@ const Products: React.FC = () => {
             <Grid item xs={12} sm={4}>
               <TextField
                 fullWidth
-                label="Precio"
+                label={productForm.sold_by_weight ? 'Precio por kg' : 'Precio'}
                 type="number"
                 value={productForm.price}
                 onChange={(e) => setProductForm({ ...productForm, price: Number(e.target.value) })}
                 InputProps={{
                   startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                  endAdornment: productForm.sold_by_weight
+                    ? <InputAdornment position="end">/kg</InputAdornment>
+                    : undefined,
                 }}
               />
             </Grid>
@@ -1183,7 +1239,7 @@ const Products: React.FC = () => {
                               const sign = modifier.price_change >= 0 ? '+' : '';
                               const priceLabel = modifier.price_change === 0
                                 ? ''
-                                : ` (${sign}$${modifier.price_change.toLocaleString('es-CO')})`;
+                                : ` (${sign}${formatMoney(modifier.price_change)})`;
                               return (
                                 <Chip
                                   key={modifier.id}
@@ -1492,7 +1548,7 @@ const Products: React.FC = () => {
                           />
                           {group.multiple && (
                             <Chip
-                              label={`Min: ${group.min_select} Max: ${group.max_select}`}
+                              label={`Mín.: ${group.min_select} Máx.: ${group.max_select}`}
                               size="small"
                             />
                           )}
@@ -1535,7 +1591,7 @@ const Products: React.FC = () => {
                           {modifier.modifier_group?.name || 'Sin grupo'}
                         </Typography>
                         <Typography variant="h6" color={modifier.price_change >= 0 ? 'primary' : 'error'} sx={{ mt: 1 }}>
-                          {modifier.price_change >= 0 ? '+' : ''}${modifier.price_change?.toLocaleString('es-CO')}
+                          {modifier.price_change >= 0 ? '+' : ''}{formatMoney(modifier.price_change)}
                         </Typography>
                       </CardContent>
                       <CardActions>
@@ -1693,7 +1749,7 @@ const Products: React.FC = () => {
 
       <Fab
         color="primary"
-        aria-label="add"
+        aria-label="Agregar"
         sx={{ position: 'fixed', bottom: 16, right: 16 }}
         onClick={() => handleOpenProductDialog()}
       >

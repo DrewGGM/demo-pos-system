@@ -1,6 +1,7 @@
-import { getAll, getById, create, update, remove, getStore, setStore } from './mockBackend';
+import { getAll, getById, create, update, remove } from './mockBackend';
 import { Employee, CashRegister, CashRegisterReport } from '../types/models';
 
+import { sinImpresora } from './wailsPrinterService';
 interface LoginResponse {
   token: string;
   employee: Employee;
@@ -29,19 +30,25 @@ class WailsAuthService {
     const emp = employees.find(
       (e: any) => e.username === username && e.password === password && e.is_active
     );
-    if (!emp) throw new Error('Credenciales invalidas');
-    const token = btoa(`${emp.id}:${Date.now()}`);
-    localStorage.setItem('token', token);
-    return { token, employee: emp as Employee };
+    if (!emp) throw new Error('Credenciales inválidas');
+    return this._issueSession(emp);
   }
 
   async loginWithPIN(pin: string): Promise<LoginResponse> {
     const employees = getAll<any>('employees');
     const emp = employees.find((e: any) => e.pin === pin && e.is_active);
     if (!emp) throw new Error('PIN invalido');
+    return this._issueSession(emp);
+  }
+
+  // La columna "ULTIMO ACCESO" de Empleados decia "Nunca" incluso para el
+  // usuario que estaba mirando la pantalla, porque nadie escribia la marca.
+  private _issueSession(emp: any): LoginResponse {
+    const now = new Date().toISOString();
+    update('employees', emp.id, { last_login_at: now } as any);
     const token = btoa(`${emp.id}:${Date.now()}`);
     localStorage.setItem('token', token);
-    return { token, employee: emp as Employee };
+    return { token, employee: this._mapEmployee({ ...emp, last_login_at: now }) };
   }
 
   async logout(): Promise<void> {
@@ -55,7 +62,7 @@ class WailsAuthService {
       if (!employeeId || localStorage.getItem('token') !== token) return null;
       const emp = getById<any>('employees', parseInt(employeeId));
       if (!emp || !emp.is_active) return null;
-      return emp as Employee;
+      return this._mapEmployee(emp);
     } catch {
       return null;
     }
@@ -163,7 +170,7 @@ class WailsAuthService {
       totalTax += sale.tax || 0;
       const details: any[] = Array.isArray(sale.payment_details) ? sale.payment_details : [];
       for (const d of details) {
-        const method = d.payment_method || methodById.get(d.payment_method_id);
+        const method = methodById.get(d.payment_method_id) || d.payment_method;
         const amount = d.amount || 0;
         const type = (method?.type || 'cash').toLowerCase();
         if (type === 'cash') totalCash += amount;
@@ -184,8 +191,9 @@ class WailsAuthService {
       m.movement_type === 'withdrawal' || m.movement_type === 'out' || m.type === 'withdrawal' || m.type === 'out';
     const cashDeposits = movements.filter(isDepositMov).reduce((s, m) => s + (m.amount || 0), 0);
     const cashWithdrawals = movements.filter(isWithdrawMov).reduce((s, m) => s + (m.amount || 0), 0);
-    // Expected drawer = opening + cash sales + cash-in movements - cash-out movements.
-    const expectedAmount = (register.opening_amount || 0) + totalCash + cashDeposits - cashWithdrawals;
+    // Misma formula que el panel en vivo (_efectivoEsperado), para que lo que
+    // el cajero vio antes de cerrar sea exactamente contra lo que se compara.
+    const expectedAmount = this._efectivoEsperado(register);
 
     update('cash_registers', registerId, {
       status: 'closed',
@@ -226,13 +234,52 @@ class WailsAuthService {
   async getOpenCashRegister(employeeId: number): Promise<CashRegister | null> {
     const registers = getAll<any>('cash_registers');
     const open = registers.find((r: any) => r.employee_id === employeeId && r.status === 'open');
-    return open ? (open as CashRegister) : null;
+    if (!open) return null;
+    return { ...open, expected_amount: this._efectivoEsperado(open) } as CashRegister;
+  }
+
+  /**
+   * Efectivo que deberia haber en el cajon: apertura + ventas cobradas en
+   * efectivo + entradas - salidas. Los cobros con datafono o transferencia
+   * quedan fuera porque ese dinero se va al banco, no al cajon.
+   */
+  private _efectivoEsperado(register: any): number {
+    const metodos = getAll<any>('payment_methods');
+    const metodoPorId = new Map<number, any>(metodos.map((m: any) => [m.id, m]));
+    const ventas = getAll<any>('sales').filter((s: any) => s.cash_register_id === register.id);
+
+    let efectivoDeVentas = 0;
+    for (const venta of ventas) {
+      const detalles: any[] = Array.isArray(venta.payment_details) ? venta.payment_details : [];
+      for (const d of detalles) {
+        // El catalogo manda: el snapshot guardado con la venta puede venir de
+        // una version vieja que no traia `affects_cash_register`, y tomarlo
+        // como bueno cuenta las tarjetas como billetes.
+        const metodo = metodoPorId.get(d.payment_method_id) || d.payment_method;
+        if (metodo?.affects_cash_register === true) efectivoDeVentas += d.amount || 0;
+      }
+    }
+
+    const movimientos: any[] = Array.isArray(register.movements) ? register.movements : [];
+    const entradas = movimientos
+      .filter((m: any) => m.reference !== 'OPENING' && (m.movement_type === 'deposit' || m.movement_type === 'in' || m.type === 'deposit' || m.type === 'in'))
+      .reduce((s: number, m: any) => s + (m.amount || 0), 0);
+    const salidas = movimientos
+      .filter((m: any) => m.movement_type === 'withdrawal' || m.movement_type === 'out' || m.type === 'withdrawal' || m.type === 'out')
+      .reduce((s: number, m: any) => s + (m.amount || 0), 0);
+
+    return (register.opening_amount || 0) + efectivoDeVentas + entradas - salidas;
   }
 
   async getCurrentCashRegister(): Promise<CashRegister | null> {
     const registers = getAll<any>('cash_registers');
     const open = registers.find((r: any) => r.status === 'open');
-    return open ? (open as CashRegister) : null;
+    if (!open) return null;
+    // `expected_amount` estaba congelado en el valor de apertura: cada venta
+    // en efectivo entraba al desglose pero el "Efectivo esperado" del panel
+    // seguia mostrando la apertura. En la app real lo recalcula el backend en
+    // cada consulta; aqui lo hacemos igual.
+    return { ...open, expected_amount: this._efectivoEsperado(open) } as CashRegister;
   }
 
   async addCashMovement(
@@ -362,21 +409,41 @@ class WailsAuthService {
   }
 
   async printCurrentCashRegisterReport(_registerId: number): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+    sinImpresora();
   }
 
   async printLastCashRegisterReport(_employeeId: number): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+    sinImpresora();
+  }
+
+  // La grilla de Empleados pinta `active`, no `is_active`, igual que en la app
+  // real (mapEmployee crea el alias). Sin el alias TODOS los empleados salian
+  // como "Inactivo" y el boton de activar/desactivar quedaba invertido.
+  // De paso no devolvemos la contrasena: la pagina no la necesita y no tiene
+  // sentido pasearla por el estado de React.
+  private _mapEmployee(e: any): Employee {
+    const isActive = e?.is_active ?? true;
+    const { password: _password, ...rest } = e || {};
+    return {
+      ...rest,
+      is_active: isActive,
+      active: isActive,
+      last_login_at: e?.last_login_at || null,
+      // La columna "Ultimo Acceso" de la grilla lee `last_login`, no
+      // `last_login_at`: sin este alias mostraba "Nunca" para todos, incluido
+      // el usuario que acababa de entrar.
+      last_login: e?.last_login_at || null,
+    } as Employee;
   }
 
   async getEmployees(): Promise<Employee[]> {
-    return getAll<any>('employees') as Employee[];
+    return getAll<any>('employees').map((e: any) => this._mapEmployee(e));
   }
 
   async getEmployee(id: number): Promise<Employee> {
     const emp = getById<any>('employees', id);
     if (!emp) throw new Error('Error al obtener empleado');
-    return emp as Employee;
+    return this._mapEmployee(emp);
   }
 
   async createEmployee(employee: Partial<Employee>, password: string, pin: string): Promise<void> {
@@ -444,10 +511,14 @@ class WailsAuthService {
       const saleService = sale.service_charge || 0;
       const sumDetails = details.reduce((s, d) => s + (d.amount || 0), 0) || saleTotal;
       for (const d of details) {
-        const method = d.payment_method || methodById.get(d.payment_method_id);
-        const key = (method?.type || 'cash') as string;
+        const method = methodById.get(d.payment_method_id) || d.payment_method;
+        // El desglose del balance se pinta tal cual, asi que la clave tiene que
+        // ser el nombre del metodo ("Efectivo", "Tarjeta Debito"), no su tipo
+        // interno: la pantalla mostraba "cash" y "debit" al cajero.
         const label = method?.name || 'Efectivo';
-        const affectsCash = method?.affects_cash_register !== false;
+        const key = label;
+        // Solo suma al arqueo lo que de verdad entra al cajon.
+        const affectsCash = method?.affects_cash_register === true;
         const amount = d.amount || 0;
         // affects_cash_register drives reconciliation; everything counts
         // toward display so cashiers can see card / transfer totals too.

@@ -36,6 +36,14 @@ export interface Product extends BaseModel {
   category_id?: number;
   category?: Category;
   barcode?: string;
+  // Codigo corto del propio negocio ("la guayaba es el 1"): se teclea y basta.
+  internal_code?: string;
+  // Marca (Alpina, Postobon). Es una dimension ORTOGONAL a la categoria: se
+  // cruzan, no se sustituyen. "Cuanto vendi de Postobon DENTRO de Bebidas".
+  brand?: string;
+  // Se cobra por peso: `price` es $/kg y la cantidad del renglon son kilos
+  // (fruver, carniceria, granero).
+  sold_by_weight?: boolean;
   image?: string;
   image_url?: string; // Alias for image
   stock: number;
@@ -507,6 +515,9 @@ export interface ProductIngredient extends BaseModel {
   ingredient_id: number;
   ingredient?: Ingredient;
   quantity: number; // Amount consumed per product sale
+  // Unidad de la receta ("kg", "unidades"...). El editor la guarda y la vuelve
+  // a leer; sin declararla el servicio de ingredientes no compilaba.
+  unit?: string;
 }
 
 export interface IngredientMovement extends BaseModel {

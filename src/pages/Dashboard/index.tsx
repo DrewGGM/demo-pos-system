@@ -15,7 +15,6 @@ import {
   ListItemAvatar,
   Avatar,
   Chip,
-  LinearProgress,
   Alert,
   Divider,
   Skeleton,
@@ -28,7 +27,6 @@ import {
   People as PeopleIcon,
   TableChart as TableIcon,
   Warning as WarningIcon,
-  CheckCircle as CheckIcon,
   Restaurant as RestaurantIcon,
   AttachMoney as MoneyIcon,
   Inventory as InventoryIcon,
@@ -36,40 +34,31 @@ import {
   Refresh as RefreshIcon,
   PointOfSale as POSIcon,
   WifiTethering as ServerIcon,
-  PhoneAndroid as MobileIcon,
   Kitchen as KitchenIcon,
   RestaurantMenu as WaiterIcon,
-  PowerSettingsNew as ResetIcon,
-  Router as RouterIcon,
   CloudSync as CloudSyncIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth, useDIANMode } from '../../hooks';
 import { usePermissions } from '../../hooks';
-import { useConfirm } from '../../contexts/ConfirmContext';
 import { wailsDashboardService } from '../../services/wailsDashboardService';
 import { wailsWebSocketService, WebSocketStatus } from '../../services/wailsWebSocketService';
 import { wailsGoogleSheetsService } from '../../services/wailsGoogleSheetsService';
 import { showSuccess, showError } from '../../utils/toastUtils';
-import { getStatusColor, getStatusLabel, getStatusChipColor } from '../../utils/statusUtils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 import {
-  LineChart,
-  Line,
   AreaChart,
   Area,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
 
+import { formatMoney, formatPercent, formatQuantity } from '../../utils/money';
+import { roleLabel } from '../../utils/statusUtils';
 interface DashboardStats {
   today_sales: number;
   today_sales_count: number;
@@ -88,28 +77,17 @@ interface DashboardStats {
   }>;
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
-
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, cashRegisterId } = useAuth();
   const { isDIANMode } = useDIANMode();
   const { can } = usePermissions();
-  const confirm = useConfirm();
   // Role-aware gating: revenue/financial figures (daily sales, growth, average
   // ticket, the sales chart) are only shown to roles that can view reports.
   // Cashiers/waiters get an operations-focused board instead of the money.
   const canViewFinancials = can('reports.view');
-  const ROLE_LABELS: Record<string, string> = {
-    admin: 'Administrador',
-    manager: 'Gerente',
-    cashier: 'Cajero',
-    waiter: 'Mesero',
-    kitchen: 'Cocina',
-  };
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [lowStockProducts, setLowStockProducts] = useState<any[]>([]);
   const [hourlySales, setHourlySales] = useState<any[]>([]);
   const [wsStatus, setWsStatus] = useState<WebSocketStatus | null>(null);
@@ -118,25 +96,6 @@ const Dashboard: React.FC = () => {
   useEffect(() => {
     loadDashboardData();
   }, [isDIANMode]); // Reload when DIAN mode changes
-
-  const handleRestartServer = async () => {
-    if (await confirm({
-      title: 'Reiniciar servidor',
-      message: '¿Seguro que quieres reiniciar el servidor? Todas las conexiones de apps móviles se desconectarán temporalmente.',
-      confirmText: 'Reiniciar',
-      variant: 'danger',
-    })) {
-      try {
-        // Quit the application - user will need to manually restart it
-        const w = (window as any);
-        if (w.runtime && w.runtime.Quit) {
-          w.runtime.Quit();
-        }
-      } catch (error) {
-        showError('Error al reiniciar el servidor');
-      }
-    }
-  };
 
   const handleSyncGoogleSheets = async () => {
     try {
@@ -160,10 +119,6 @@ const Dashboard: React.FC = () => {
       if (dashboardStats) {
         setStats(dashboardStats);
       }
-
-      // Get pending orders
-      const pendingOrdersList = await wailsDashboardService.getPendingOrdersDetails();
-      setRecentOrders(pendingOrdersList || []);
 
       // Get low stock products
       const lowStockList = await wailsDashboardService.getLowStockProducts();
@@ -211,7 +166,7 @@ const Dashboard: React.FC = () => {
             </Typography>
           </Box>
         </Box>
-        {trend && (
+        {trend !== undefined && trend !== 0 && (
           <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
             <Box
               sx={{
@@ -234,7 +189,7 @@ const Dashboard: React.FC = () => {
                 sx={{ fontWeight: 700 }}
                 color={trend > 0 ? 'success.main' : 'error.main'}
               >
-                {Math.abs(trend)}%
+                {formatPercent(Math.abs(trend))}
               </Typography>
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
@@ -295,13 +250,13 @@ const Dashboard: React.FC = () => {
             {user?.role && (
               <Chip
                 size="small"
-                label={ROLE_LABELS[user.role] || user.role}
+                label={roleLabel(user.role)}
                 sx={{ fontWeight: 700, bgcolor: (t) => `${t.palette.primary.main}18`, color: 'primary.main' }}
               />
             )}
           </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, textTransform: 'capitalize' }}>
-            {format(new Date(), 'EEEE, d MMMM yyyy')}
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, '&::first-letter': { textTransform: 'uppercase' } }}>
+            {format(new Date(), "EEEE, d 'de' MMMM 'de' yyyy", { locale: es })}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 2 }}>
@@ -335,7 +290,7 @@ const Dashboard: React.FC = () => {
           <Grid item xs={12} sm={6} md={3}>
             <StatCard
               title="Ventas de Hoy"
-              value={`$${(stats?.today_sales ?? 0).toLocaleString('es-CO')}`}
+              value={formatMoney(stats?.today_sales ?? 0)}
               icon={<MoneyIcon />}
               color="primary"
               trend={stats?.sales_growth}
@@ -378,8 +333,8 @@ const Dashboard: React.FC = () => {
             icon={<RestaurantIcon />}
             color="warning"
             action={{
-              label: 'Ver Cocina',
-              onClick: () => navigate('/kitchen'),
+              label: 'Ver Pendientes',
+              onClick: () => navigate('/orders'),
             }}
           />
         </Grid>
@@ -408,11 +363,21 @@ const Dashboard: React.FC = () => {
               <ResponsiveContainer width="100%" height={320}>
                 <AreaChart data={hourlySales}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.2)" />
-                  <XAxis dataKey="date" stroke="currentColor" style={{ fontSize: 12, opacity: 0.7 }} />
-                  <YAxis stroke="currentColor" style={{ fontSize: 12, opacity: 0.7 }} />
+                  <XAxis
+                    dataKey="date"
+                    stroke="currentColor"
+                    style={{ fontSize: 12, opacity: 0.7 }}
+                    tickFormatter={(d: string) => format(parseISO(d), 'EEE d', { locale: es })}
+                  />
+                  <YAxis
+                    stroke="currentColor"
+                    style={{ fontSize: 12, opacity: 0.7 }}
+                    width={72}
+                    tickFormatter={(v: number) => formatMoney(v)}
+                  />
                   <Tooltip
-                    formatter={(value: any) => `$${value.toLocaleString('es-CO')}`}
-                    labelFormatter={(label) => label}
+                    formatter={(value: any) => [formatMoney(value), 'Ventas']}
+                    labelFormatter={(d: string) => format(parseISO(d), "EEEE d 'de' MMMM", { locale: es })}
                   />
                   <Area
                     type="monotone"
@@ -467,7 +432,8 @@ const Dashboard: React.FC = () => {
                   fullWidth
                   variant="outlined"
                   startIcon={<ReceiptIcon />}
-                  onClick={() => navigate('/sales')}
+                  onClick={() => navigate('/pos')}
+                  disabled={!cashRegisterId}
                   sx={{ py: 2 }}
                 >
                   Nueva Venta
@@ -530,7 +496,7 @@ const Dashboard: React.FC = () => {
                   Ticket Promedio
                 </Typography>
                 <Typography variant="h4" color="primary" sx={{ fontWeight: 800 }}>
-                  ${(stats?.average_ticket ?? 0).toLocaleString('es-CO')}
+                  {formatMoney(stats?.average_ticket ?? 0)}
                 </Typography>
               </>
             )}
@@ -579,18 +545,12 @@ const Dashboard: React.FC = () => {
                 <Typography variant="subtitle2" color="textSecondary">
                   Servidor WebSocket
                 </Typography>
-                <Chip
-                  label={wsStatus?.running ? 'Activo' : 'Inactivo'}
-                  size="small"
-                  color={wsStatus?.running ? 'success' : 'error'}
-                  icon={wsStatus?.running ? <CheckIcon /> : <WarningIcon />}
-                />
+                <Chip label="No aplica en la demo" size="small" variant="outlined" />
               </Box>
-              {wsStatus?.running && (
-                <Typography variant="body2" color="textSecondary">
-                  Puerto: {wsStatus.port} • IP: {wsStatus.local_ips?.[0] || 'N/A'}
-                </Typography>
-              )}
+              <Typography variant="body2" color="textSecondary">
+                En la app de escritorio, el POS abre un servidor en la red del local al que se
+                conectan las apps de Cocina y de Meseros. La demo corre solo en tu navegador.
+              </Typography>
             </Box>
 
             <Divider sx={{ my: 2 }} />
@@ -607,7 +567,7 @@ const Dashboard: React.FC = () => {
                   </Avatar>
                 </ListItemAvatar>
                 <ListItemText
-                  primary="App Kitchen"
+                  primary="App de Cocina"
                   secondary={`${wsStatus?.kitchen_clients || 0} ${wsStatus?.kitchen_clients === 1 ? 'dispositivo' : 'dispositivos'} conectado(s)`}
                 />
                 <Chip
@@ -624,7 +584,7 @@ const Dashboard: React.FC = () => {
                   </Avatar>
                 </ListItemAvatar>
                 <ListItemText
-                  primary="App Waiter"
+                  primary="App de Meseros"
                   secondary={`${wsStatus?.waiter_clients || 0} ${wsStatus?.waiter_clients === 1 ? 'dispositivo' : 'dispositivos'} conectado(s)`}
                 />
                 <Chip
@@ -635,21 +595,6 @@ const Dashboard: React.FC = () => {
               </ListItem>
             </List>
 
-            <Divider sx={{ my: 2 }} />
-
-            {/* Restart Server Button */}
-            {can('app.power') && (
-              <Button
-                fullWidth
-                variant="outlined"
-                color="warning"
-                startIcon={<ResetIcon />}
-                onClick={handleRestartServer}
-                sx={{ mt: 1 }}
-              >
-                Reiniciar Servidor
-              </Button>
-            )}
           </Paper>
         </Grid>
 
@@ -659,7 +604,7 @@ const Dashboard: React.FC = () => {
               <Typography variant="h6">
                 Productos con Bajo Stock
               </Typography>
-              <Button size="small" onClick={() => navigate('/products')}>
+              <Button size="small" onClick={() => navigate('/inventory')}>
                 Ver Inventario
               </Button>
             </Box>
@@ -673,7 +618,7 @@ const Dashboard: React.FC = () => {
                   </ListItemAvatar>
                   <ListItemText
                     primary={product.name}
-                    secondary={`Stock actual: ${product.stock} unidades`}
+                    secondary={`Stock actual: ${formatQuantity(product.stock)} ${product.sold_by_weight ? 'kg' : 'unidades'}`}
                   />
                   <Chip
                     label={product.stock === 0 ? 'Agotado' : 'Bajo Stock'}

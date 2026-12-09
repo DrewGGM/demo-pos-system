@@ -60,6 +60,7 @@ import {
   InvoiceLimitStatus
 } from '../../services/wailsInvoiceLimitService';
 
+import { formatMoney } from '../../utils/money';
 const GoogleSheetsSettings: React.FC = () => {
   const [config, setConfig] = useState<GoogleSheetsConfig | null>(null);
 
@@ -539,7 +540,7 @@ const GoogleSheetsSettings: React.FC = () => {
                   <Select
                     value={config.sync_mode}
                     label="Modo de sincronización"
-                    onChange={(e) => updateConfig({ sync_mode: e.target.value })}
+                    onChange={(e) => updateConfig({ sync_mode: e.target.value as GoogleSheetsConfig['sync_mode'] })}
                   >
                     <MenuItem value="interval">Por intervalo de tiempo</MenuItem>
                     <MenuItem value="daily">Diaria a hora específica</MenuItem>
@@ -776,7 +777,7 @@ const GoogleSheetsSettings: React.FC = () => {
                 </Typography>
                 {invoiceLimitStatus.today_limit > 0 && (
                   <Typography variant="body2">
-                    Ventas DIAN hoy: ${invoiceLimitStatus.today_sales.toLocaleString('es-CO')} / ${invoiceLimitStatus.today_limit.toLocaleString('es-CO')}
+                    Ventas DIAN hoy: {formatMoney(invoiceLimitStatus.today_sales)} / {formatMoney(invoiceLimitStatus.today_limit)}
                   </Typography>
                 )}
               </Alert>

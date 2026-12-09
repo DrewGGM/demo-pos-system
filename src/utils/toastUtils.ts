@@ -183,7 +183,7 @@ const getMessage = (path: MessagePath, fallback?: string): string => {
  * Show a success notification
  */
 export const showSuccess = (messageOrPath: string, options?: ToastOptions): void => {
-  const message = messages.hasOwnProperty(messageOrPath.split('.')[0])
+  const message = Object.prototype.hasOwnProperty.call(messages, messageOrPath.split('.')[0])
     ? getMessage(messageOrPath)
     : messageOrPath;
   toast.success(message, { ...defaultOptions, ...options });
@@ -193,7 +193,7 @@ export const showSuccess = (messageOrPath: string, options?: ToastOptions): void
  * Show an error notification
  */
 export const showError = (messageOrPath: string, error?: any, options?: ToastOptions): void => {
-  let message = messages.hasOwnProperty(messageOrPath.split('.')[0])
+  let message = Object.prototype.hasOwnProperty.call(messages, messageOrPath.split('.')[0])
     ? getMessage(messageOrPath)
     : messageOrPath;
 
@@ -209,7 +209,7 @@ export const showError = (messageOrPath: string, error?: any, options?: ToastOpt
  * Show a warning notification
  */
 export const showWarning = (messageOrPath: string, options?: ToastOptions): void => {
-  const message = messages.hasOwnProperty(messageOrPath.split('.')[0])
+  const message = Object.prototype.hasOwnProperty.call(messages, messageOrPath.split('.')[0])
     ? getMessage(messageOrPath)
     : messageOrPath;
   toast.warning(message, { ...defaultOptions, ...options });
@@ -219,7 +219,7 @@ export const showWarning = (messageOrPath: string, options?: ToastOptions): void
  * Show an info notification
  */
 export const showInfo = (messageOrPath: string, options?: ToastOptions): void => {
-  const message = messages.hasOwnProperty(messageOrPath.split('.')[0])
+  const message = Object.prototype.hasOwnProperty.call(messages, messageOrPath.split('.')[0])
     ? getMessage(messageOrPath)
     : messageOrPath;
   toast.info(message, { ...defaultOptions, ...options });

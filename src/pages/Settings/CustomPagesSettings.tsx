@@ -31,6 +31,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { wailsCustomPageService } from '../../services/wailsCustomPageService';
 import { wailsProductService } from '../../services/wailsProductService';
 
+import { formatMoney } from '../../utils/money';
 const CustomPagesSettings: React.FC = () => {
   const confirm = useConfirm();
   const [pages, setPages] = useState<any[]>([]);
@@ -325,7 +326,7 @@ const CustomPagesSettings: React.FC = () => {
                               onChange={() => handleToggleProduct(product.id)}
                             />
                           }
-                          label={`${product.name} - $${product.price.toLocaleString('es-CO')}`}
+                          label={`${product.name} - ${formatMoney(product.price)}`}
                         />
                       </ListItem>
                     ))}
@@ -373,7 +374,7 @@ const CustomPagesSettings: React.FC = () => {
                     >
                       <ListItemText
                         primary={`${index + 1}. ${product.name}`}
-                        secondary={`$${product.price.toLocaleString('es-CO')}`}
+                        secondary={formatMoney(product.price)}
                       />
                     </ListItem>
                   ))}

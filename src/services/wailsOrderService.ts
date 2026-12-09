@@ -90,6 +90,8 @@ function mapOrder(w: models.Order | null): Order {
           price_change: mod.modifier.price_change || 0,
         } : undefined,
         price_change: mod.price_change || 0,
+        // Sin la cantidad, un modificador x2 recargado al carrito se cobraba una vez.
+        quantity: (mod as any).quantity,
       })),
       status: item.status as 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled',
       created_at: item.created_at || new Date().toISOString(),

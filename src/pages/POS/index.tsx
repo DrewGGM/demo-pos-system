@@ -59,6 +59,9 @@ import PaymentDialog from '../../components/pos/PaymentDialog';
 import CustomerDialog from '../../components/pos/CustomerDialog';
 import ModifierDialog from '../../components/pos/ModifierDialog';
 import PriceInputDialog from '../../components/pos/PriceInputDialog';
+import WeightInputDialog from '../../components/pos/WeightInputDialog';
+import { roundWeightMoney } from '../../utils/weightRounding';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import TableSelector from '../../components/pos/TableSelector';
 import OrderList from '../../components/pos/OrderList';
 import DeliveryInfoDialog, { DeliveryInfo } from '../../components/pos/DeliveryInfoDialog';
@@ -68,6 +71,7 @@ import { wailsInvoiceLimitService, InvoiceLimitStatus } from '../../services/wai
 import { wailsComboService } from '../../services/wailsComboService';
 import { Combo } from '../../types/models';
 
+import { formatMoney } from '../../utils/money';
 const POS: React.FC = () => {
   const { user, cashRegisterId } = useAuth();
   const confirm = useConfirm();
@@ -124,6 +128,10 @@ const POS: React.FC = () => {
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
   const [modifierDialogOpen, setModifierDialogOpen] = useState(false);
   const [priceInputDialogOpen, setPriceInputDialogOpen] = useState(false);
+  const [weightInputDialogOpen, setWeightInputDialogOpen] = useState(false);
+  // Modo de redondeo del importe de los renglones por peso, igual que en la
+  // app real (RestaurantConfig.weight_rounding_mode).
+  const [weightRoundingMode, setWeightRoundingMode] = useState<string>('nearest');
   const [tableDialogOpen, setTableDialogOpen] = useState(false);
   const [notesDialogOpen, setNotesDialogOpen] = useState(false);
   const [orderTypeDialogOpen, setOrderTypeDialogOpen] = useState(false);
@@ -161,6 +169,7 @@ const POS: React.FC = () => {
   const [originalOrderIdForSplit, setOriginalOrderIdForSplit] = useState<number | null>(null);
   const [selectedProductForModifier, setSelectedProductForModifier] = useState<Product | null>(null);
   const [selectedProductForPrice, setSelectedProductForPrice] = useState<Product | null>(null);
+  const [selectedProductForWeight, setSelectedProductForWeight] = useState<Product | null>(null);
   const [selectedItemForModifierEdit, setSelectedItemForModifierEdit] = useState<OrderItem | null>(null);
   const [selectedItemForNotes, setSelectedItemForNotes] = useState<OrderItem | null>(null);
   const [itemNotes, setItemNotes] = useState('');
@@ -286,11 +295,17 @@ const POS: React.FC = () => {
       items.map((item) => {
         const base = item.product?.price ?? item.unit_price ?? 0;
         const unit = applyPriceList(base, item.product_id);
-        return { ...item, unit_price: unit, subtotal: unit * (item.quantity || 1) };
+        const bruto = unit * (item.quantity || 1);
+        // $/kg x kg cae en fracciones de peso: se redondea con el mismo modo
+        // que usa el resto del calculo, si no el carrito y el cobro difieren.
+        const subtotal = item.product?.sold_by_weight === true
+          ? roundWeightMoney(bruto, weightRoundingMode)
+          : bruto;
+        return { ...item, unit_price: unit, subtotal };
       }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyPriceList]);
+  }, [applyPriceList, weightRoundingMode]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -453,7 +468,6 @@ const POS: React.FC = () => {
       if (orderTypes.length > 0) {
         setSelectedOrderType(orderTypes[0]);
       }
-    } else {
     }
   }, [selectedTable, orderTypes, currentOrder, orderItems]);
 
@@ -573,6 +587,7 @@ const POS: React.FC = () => {
         setDefaultConsumerEmail(config.default_consumer_email || config.email || '');
         setServiceChargeEnabled((config as any).service_charge_enabled || false);
         setServiceChargePercent((config as any).service_charge_percent || 10);
+        setWeightRoundingMode((config as any).weight_rounding_mode || 'nearest');
         setSelfServiceEnabled(!!(config as any).enable_shifts_module);
         const discountsFlag = (config as any).enable_discounts_module;
         setDiscountsModuleEnabled(discountsFlag === undefined ? true : !!discountsFlag);
@@ -638,9 +653,15 @@ const POS: React.FC = () => {
     }
 
     if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const exacto = searchQuery.trim();
       filtered = filtered.filter(product =>
-        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.description?.toLowerCase().includes(searchQuery.toLowerCase())
+        product.name.toLowerCase().includes(q) ||
+        product.description?.toLowerCase().includes(q) ||
+        // Igualdad exacta para los codigos: un "1" de codigo interno no puede
+        // sacar todos los productos que llevan un 1 en el nombre.
+        (product as any).internal_code === exacto ||
+        product.barcode === exacto
       );
     }
 
@@ -688,6 +709,14 @@ const POS: React.FC = () => {
       });
     }
 
+    // Por peso antes que por precio variable: un producto de fruver lleva su
+    // precio en $/kg, lo que hace falta preguntar es cuanto pesa.
+    if (product.sold_by_weight === true) {
+      setSelectedProductForWeight(product);
+      setWeightInputDialogOpen(true);
+      return;
+    }
+
     if (product.has_variable_price === true) {
       setSelectedProductForPrice(product);
       setPriceInputDialogOpen(true);
@@ -725,6 +754,56 @@ const POS: React.FC = () => {
       autoClose: 1000,
     });
   }, [cashRegisterId, orderItems]);
+
+  /** Mete al carrito un renglon pesado ya resuelto (kilos + $/kg). */
+  const agregarRenglonPesado = useCallback((producto: Product, kilos: number) => {
+    const precioPorKg = applyPriceList(producto.price, producto.id!);
+    setOrderItems((prev) => [...prev, {
+      id: Date.now(),
+      product_id: producto.id!,
+      product: producto,
+      quantity: kilos,
+      unit_price: precioPorKg,
+      subtotal: roundWeightMoney(precioPorKg * kilos, weightRoundingMode),
+      notes: '',
+      modifiers: [],
+    } as OrderItem]);
+    toast.success(`${producto.name}: ${kilos} kg`, {
+      position: 'bottom-center',
+      autoClose: 1500,
+    });
+  }, [applyPriceList, weightRoundingMode]);
+
+  /**
+   * Lector de codigo de barras (HID, se comporta como teclado). El codigo se
+   * resuelve a producto y entra directo a la orden: una etiqueta de peso
+   * impresa en el local trae sus kilos dentro, y un codigo normal pasa por el
+   * camino de siempre (que ya sabe de modificadores y precio variable).
+   */
+  const alEscanear = useCallback(async (codigo: string) => {
+    if (!cashRegisterId) {
+      toast.error('Debe abrir la caja antes de vender');
+      return;
+    }
+    try {
+      const res = await wailsProductService.resolveScannedCode(codigo);
+      if (res.weighted && res.weightKg > 0) {
+        agregarRenglonPesado(res.product, res.weightKg);
+      } else {
+        const veces = Math.max(1, Math.round(res.quantity || 1));
+        for (let i = 0; i < veces; i++) addProductToOrder(res.product);
+      }
+    } catch {
+      toast.warning(`Código no encontrado: ${codigo}`, { position: 'bottom-center', autoClose: 1500 });
+    }
+  }, [cashRegisterId, addProductToOrder, agregarRenglonPesado]);
+
+  // Apagado mientras el dialogo de pago esta abierto: un escaneo perdido a
+  // mitad del cobro cambiaria la orden por debajo del pago.
+  useBarcodeScanner({
+    onScan: alEscanear,
+    enabled: !paymentDialogOpen,
+  });
 
   const addComboToOrder = useCallback((combo: Combo) => {
     if (!cashRegisterId) {
@@ -774,6 +853,16 @@ const POS: React.FC = () => {
     });
   }, [cashRegisterId, orderItems, updateItemQuantity]);
 
+  /**
+   * Cuantos articulos hay en el carrito.
+   *
+   * Sumar `quantity` a secas cuenta KILOS en los renglones por peso: media
+   * libra de chuleta salia como "0.5 items". Un renglon pesado es un articulo;
+   * los demas aportan sus unidades.
+   */
+  const contarArticulos = (items: OrderItem[]): number =>
+    items.reduce((n, it) => n + (it.product?.sold_by_weight === true ? 1 : (it.quantity || 0)), 0);
+
   const orderTotals = useMemo(() => {
     const subtotal = orderItems.reduce((sum, item) => sum + (item.subtotal || 0), 0);
 
@@ -809,7 +898,7 @@ const POS: React.FC = () => {
       baseAfterDiscount,
       serviceCharge,
       total,
-      itemCount: orderItems.reduce((sum, item) => sum + item.quantity, 0),
+      itemCount: contarArticulos(orderItems),
       isIVAResponsible,
     };
   }, [orderItems, companyLiabilityId, serviceChargeEnabled, includeServiceCharge, serviceChargePercent, discountRaw, discountType]);
@@ -824,8 +913,7 @@ const POS: React.FC = () => {
         }
 
         toast.success('Pedido eliminado y mesa liberada');
-      } else if (!skipDelete && currentOrder?.status === 'paid') {
-      } else if (!skipDelete) {
+      } else if (!skipDelete && currentOrder?.status !== 'paid') {
         toast.info('Orden cancelada');
       }
     } catch (error: any) {
@@ -1057,7 +1145,7 @@ const POS: React.FC = () => {
         payment_methods: paymentData.payment_data || [],
         discount: 0,
         notes: '',
-        employee_id: user?.id!,
+        employee_id: user?.id as number,
         cash_register_id: cashRegisterId!,
         needs_electronic_invoice: paymentData.needsInvoice || false,
         send_email_to_customer: paymentData.sendByEmail || false,
@@ -1329,7 +1417,7 @@ const POS: React.FC = () => {
                           {combo.items?.map(i => i.product?.name).filter(Boolean).join(', ') || combo.description}
                         </Typography>
                         <Typography variant="h6" color="warning.main" fontWeight="bold">
-                          ${combo.price.toLocaleString('es-CO')}
+                          {formatMoney(combo.price)}
                         </Typography>
                       </CardContent>
                     </CardActionArea>
@@ -1394,7 +1482,14 @@ const POS: React.FC = () => {
                           {product.name}
                         </Typography>
                         <Typography variant="h6" color="primary" fontWeight={800} sx={{ letterSpacing: '-0.01em', mt: 'auto' }}>
-                          ${product.price.toLocaleString('es-CO')}
+                          {formatMoney(product.price)}
+                          {/* Un precio por kilo sin decirlo se lee como el
+                              precio de la pieza: $29.900 por una chuleta. */}
+                          {product.sold_by_weight === true && (
+                            <Typography component="span" variant="body2" color="text.secondary" fontWeight={600}>
+                              {' '}/kg
+                            </Typography>
+                          )}
                         </Typography>
                         {/* Only show stock warning for products with inventory tracking enabled */}
                         {product.track_inventory !== false && product.stock <= 5 && (
@@ -1445,7 +1540,7 @@ const POS: React.FC = () => {
             <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.05rem' }}>Orden Actual</Typography>
             {orderItems.length > 0 && (
               <Chip
-                label={`${orderItems.reduce((n, it) => n + it.quantity, 0)} ítems`}
+                label={`${contarArticulos(orderItems)} ítems`}
                 size="small"
                 sx={{ ml: 'auto', height: 22, fontSize: '0.72rem', bgcolor: 'primary.main', color: 'primary.contrastText' }}
               />
@@ -1535,7 +1630,7 @@ const POS: React.FC = () => {
               title={!canApplyDiscount ? 'Tu rol no puede aplicar descuentos' : undefined}
             >
               {orderTotals.discountAmount > 0
-                ? `-$${orderTotals.discountAmount.toLocaleString('es-CO')}`
+                ? `-${formatMoney(orderTotals.discountAmount)}`
                 : 'Descuento'}
             </Button>
           )}
@@ -1640,7 +1735,7 @@ const POS: React.FC = () => {
         <Box sx={{ px: 2, py: 1.25 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.25 }}>
             <Typography variant="body2">Subtotal:</Typography>
-            <Typography variant="body2">${orderTotals.subtotal.toLocaleString('es-CO')}</Typography>
+            <Typography variant="body2">{formatMoney(orderTotals.subtotal)}</Typography>
           </Box>
           {orderTotals.discountAmount > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.25 }}>
@@ -1648,14 +1743,14 @@ const POS: React.FC = () => {
                 Descuento{discountType === 'percentage' ? ` (${Math.min(100, discountRaw)}%)` : ''}:
               </Typography>
               <Typography variant="body2" color="error.main">
-                -${orderTotals.discountAmount.toLocaleString('es-CO')}
+                -{formatMoney(orderTotals.discountAmount)}
               </Typography>
             </Box>
           )}
           {orderTotals.isIVAResponsible && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.25 }}>
               <Typography variant="body2">IVA (19%):</Typography>
-              <Typography variant="body2">${orderTotals.tax.toLocaleString('es-CO')}</Typography>
+              <Typography variant="body2">{formatMoney(orderTotals.tax)}</Typography>
             </Box>
           )}
           {/* Service Charge - only show when enabled in config and checkbox is checked */}
@@ -1665,7 +1760,7 @@ const POS: React.FC = () => {
                 Servicio ({serviceChargePercent}%):
               </Typography>
               <Typography variant="body2" color="success.main">
-                ${orderTotals.serviceCharge.toLocaleString('es-CO')}
+                {formatMoney(orderTotals.serviceCharge)}
               </Typography>
             </Box>
           )}
@@ -1693,7 +1788,7 @@ const POS: React.FC = () => {
               color="primary"
               sx={{ fontWeight: 800, fontSize: '2rem', lineHeight: 1, letterSpacing: '-0.03em' }}
             >
-              ${orderTotals.total.toLocaleString('es-CO')}
+              {formatMoney(orderTotals.total)}
             </Typography>
           </Box>
 
@@ -1783,7 +1878,7 @@ const POS: React.FC = () => {
               {isProcessingPayment
                 ? 'Procesando...'
                 : orderItems.length > 0
-                  ? `Cobrar $${orderTotals.total.toLocaleString('es-CO')}`
+                  ? `Cobrar ${formatMoney(orderTotals.total)}`
                   : 'Cobrar'}
             </Button>
           </Box>
@@ -1886,6 +1981,42 @@ const POS: React.FC = () => {
         />
       )}
 
+      {selectedProductForWeight && (
+        <WeightInputDialog
+          open={weightInputDialogOpen}
+          onClose={() => {
+            setWeightInputDialogOpen(false);
+            setSelectedProductForWeight(null);
+          }}
+          productName={selectedProductForWeight.name}
+          pricePerKg={applyPriceList(selectedProductForWeight.price, selectedProductForWeight.id)}
+          roundingMode={weightRoundingMode}
+          onConfirm={(kilos) => {
+            const producto = selectedProductForWeight;
+            const precioPorKg = applyPriceList(producto.price, producto.id!);
+            // La CANTIDAD del renglon son kilos, y el unitario son $/kg: asi el
+            // recibo, el descuento de inventario y el informe de margen hablan
+            // todos de la misma unidad.
+            setOrderItems((prev) => [...prev, {
+              id: Date.now(),
+              product_id: producto.id!,
+              product: producto,
+              quantity: kilos,
+              unit_price: precioPorKg,
+              subtotal: roundWeightMoney(precioPorKg * kilos, weightRoundingMode),
+              notes: '',
+              modifiers: [],
+            } as OrderItem]);
+            toast.success(`${producto.name}: ${kilos} kg`, {
+              position: 'bottom-center',
+              autoClose: 1500,
+            });
+            setWeightInputDialogOpen(false);
+            setSelectedProductForWeight(null);
+          }}
+        />
+      )}
+
       {selectedProductForPrice && (
         <PriceInputDialog
           open={priceInputDialogOpen}
@@ -1912,7 +2043,7 @@ const POS: React.FC = () => {
             setPriceInputDialogOpen(false);
             setSelectedProductForPrice(null);
 
-            toast.success(`${selectedProductForPrice.name} añadido con precio $${customPrice.toLocaleString('es-CO')}`, {
+            toast.success(`${selectedProductForPrice.name} añadido con precio ${formatMoney(customPrice)}`, {
               position: 'bottom-center',
               autoClose: 1500,
             });
@@ -2141,7 +2272,7 @@ const POS: React.FC = () => {
           setActiveSplitIndex(0);
           // Open payment dialog for the first split
           if (splits.length > 0) {
-            toast.info(`Procesando pago de ${splits[0].name} ($${splits[0].total.toLocaleString('es-CO')})`);
+            toast.info(`Procesando pago de ${splits[0].name} (${formatMoney(splits[0].total)})`);
             setPaymentDialogOpen(true);
           }
         }}
@@ -2285,7 +2416,7 @@ const POS: React.FC = () => {
                   const itemTotal = unitPrice * splitItem.quantity;
                   return (
                     <li key={splitItem.itemId}>
-                      {splitItem.quantity}x {orderItem.product?.name || 'Producto'} - ${itemTotal.toLocaleString('es-CO')}
+                      {splitItem.quantity}x {orderItem.product?.name || 'Producto'} - {formatMoney(itemTotal)}
                     </li>
                   );
                 })}
@@ -2317,7 +2448,7 @@ const POS: React.FC = () => {
                   const nextIndex = activeSplitIndex + 1;
                   if (nextIndex < billSplits.length) {
                     setActiveSplitIndex(nextIndex);
-                    toast.info(`Procesando pago de ${billSplits[nextIndex].name} ($${billSplits[nextIndex].total.toLocaleString('es-CO')})`);
+                    toast.info(`Procesando pago de ${billSplits[nextIndex].name} (${formatMoney(billSplits[nextIndex].total)})`);
                   } else {
                     // All splits paid - cancel/delete the original order if it exists
                     if (originalOrderIdForSplit) {

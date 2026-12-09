@@ -45,12 +45,13 @@ import { useNavigate } from 'react-router-dom';
 import { wailsOrderService } from '../../services/wailsOrderService';
 import { wailsPrinterService } from '../../services/wailsPrinterService';
 import { Order } from '../../types/models';
-import { showSuccess, showError, showInfo } from '../../utils/toastUtils';
+import { showSuccess, showError } from '../../utils/toastUtils';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import PageHeader from '../../components/PageHeader';
-import { getStatusChipColor } from '../../utils/statusUtils';
+import { getStatusChipColor, getStatusLabel } from '../../utils/statusUtils';
 import { format } from 'date-fns';
 
+import { formatMoney } from '../../utils/money';
 const Orders: React.FC = () => {
   const navigate = useNavigate();
   const confirm = useConfirm();
@@ -188,17 +189,6 @@ const Orders: React.FC = () => {
     handleMenuClose();
   };
 
-  const handleDuplicateOrder = async (order: Order) => {
-    try {
-      if (order.id) {
-        showInfo('Duplicar orden - pendiente');
-      }
-    } catch (error) {
-      showError('order.updateError');
-    }
-    handleMenuClose();
-  };
-
   const handleSendToKitchen = async (order: Order) => {
     try {
       if (order.id) {
@@ -318,7 +308,7 @@ const Orders: React.FC = () => {
       width: 120,
       renderCell: (params: GridRenderCellParams) => (
         <Typography variant="body2" fontWeight="bold">
-          ${params.value?.toLocaleString('es-CO') || 0}
+          {formatMoney(params.value)}
         </Typography>
       ),
     },
@@ -329,7 +319,7 @@ const Orders: React.FC = () => {
       renderCell: (params: GridRenderCellParams) => (
         <Chip
           size="small"
-          label={params.value}
+          label={getStatusLabel(params.value)}
           color={getStatusChipColor(params.value)}
         />
       ),
@@ -506,9 +496,6 @@ const Orders: React.FC = () => {
         <MenuItem onClick={() => selectedOrder && handlePrintOrder(selectedOrder)}>
           <PrintIcon sx={{ mr: 1 }} /> Imprimir
         </MenuItem>
-        <MenuItem onClick={() => selectedOrder && handleDuplicateOrder(selectedOrder)}>
-          <ReceiptIcon sx={{ mr: 1 }} /> Duplicar
-        </MenuItem>
         <MenuItem onClick={() => selectedOrder && handleSendToKitchen(selectedOrder)}>
           <RestaurantIcon sx={{ mr: 1 }} /> Enviar a Cocina
         </MenuItem>
@@ -672,7 +659,7 @@ const Orders: React.FC = () => {
                                       + {mod.modifier?.name}{modQty > 1 ? ` x${modQty}` : ''}
                                       {totalChange !== 0 && (
                                         <span style={{ marginLeft: '4px' }}>
-                                          ({totalChange > 0 ? '+' : ''}${totalChange.toLocaleString('es-CO')})
+                                          ({totalChange > 0 ? '+' : ''}{formatMoney(totalChange)})
                                         </span>
                                       )}
                                     </Typography>
@@ -688,11 +675,11 @@ const Orders: React.FC = () => {
                           </TableCell>
                           <TableCell align="center">{item.quantity}</TableCell>
                           <TableCell align="right">
-                            ${item.unit_price?.toLocaleString('es-CO')}
+                            {formatMoney(item.unit_price)}
                           </TableCell>
                           <TableCell align="right">
                             <Typography variant="body2" fontWeight="bold">
-                              ${item.subtotal?.toLocaleString('es-CO')}
+                              {formatMoney(item.subtotal)}
                             </Typography>
                           </TableCell>
                         </TableRow>
@@ -709,16 +696,16 @@ const Orders: React.FC = () => {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="body2">Subtotal:</Typography>
                   <Typography variant="body2">
-                    ${selectedOrder.subtotal?.toLocaleString('es-CO') || 0}
+                    {formatMoney(selectedOrder.subtotal)}
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="body2">Impuestos:</Typography>
                   <Typography variant="body2">
-                    ${selectedOrder.tax?.toLocaleString('es-CO') || 0}
+                    {formatMoney(selectedOrder.tax)}
                   </Typography>
                 </Box>
-                {selectedOrder.discount && selectedOrder.discount > 0 && (
+                {(selectedOrder.discount || 0) > 0 && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                     <Box>
                       <Typography variant="body2" color="error">Descuento:</Typography>
@@ -731,7 +718,7 @@ const Orders: React.FC = () => {
                       )}
                     </Box>
                     <Typography variant="body2" color="error">
-                      -${selectedOrder.discount.toLocaleString('es-CO')}
+                      -{formatMoney(selectedOrder.discount)}
                     </Typography>
                   </Box>
                 )}
@@ -739,7 +726,7 @@ const Orders: React.FC = () => {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Typography variant="h6">Total:</Typography>
                   <Typography variant="h6" color="primary">
-                    ${selectedOrder.total?.toLocaleString('es-CO') || 0}
+                    {formatMoney(selectedOrder.total)}
                   </Typography>
                 </Box>
               </Box>

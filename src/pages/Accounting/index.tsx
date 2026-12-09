@@ -69,9 +69,13 @@ import {
 } from '@mui/material';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+// Sin locale el selector pide MM/DD/YYYY en una pantalla en espanol.
+import { es as localeEs } from 'date-fns/locale';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
+import { formatMoney } from '../../utils/money';
+import { localDateKey } from '../../services/mockBackend';
 // ---------------------------------------------------------------------------
 // Types mirroring Go models / service return types
 // ---------------------------------------------------------------------------
@@ -182,9 +186,6 @@ interface CreateEntryRequest {
 
 const svc = () => import('../../../wailsjs/go/services/AccountingService');
 
-const fmtCOP = (n: number) =>
-  n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
-
 const classLabel: Record<number, string> = {
   1: 'Activo',
   2: 'Pasivo',
@@ -212,7 +213,7 @@ const months = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
-const dateStr = (d: Date | null) => (d ? d.toISOString().split('T')[0] : '');
+const dateStr = (d: Date | null) => (d ? localDateKey(d) : '');
 
 // ---------------------------------------------------------------------------
 // Main component
@@ -222,7 +223,7 @@ const Accounting: React.FC = () => {
   const [tab, setTab] = useState(0);
 
   return (
-    <LocalizationProvider dateAdapter={AdapterDateFns}>
+    <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
       <Box sx={{ p: 2 }}>
         <Typography variant="h5" fontWeight="bold" gutterBottom>
           Contabilidad
@@ -233,7 +234,7 @@ const Accounting: React.FC = () => {
             <Tab label="Libro Diario" />
             <Tab label="Libro Mayor" />
             <Tab label="Estados Financieros" />
-            <Tab label="Ingreso Rapido" />
+            <Tab label="Ingreso Rápido" />
             <Tab label="Proveedores" />
             <Tab icon={<HelpIcon />} iconPosition="start" label="Guía de Uso" />
           </Tabs>
@@ -322,7 +323,7 @@ const ChartOfAccounts: React.FC = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <TextField
           size="small"
-          placeholder="Buscar por codigo o nombre..."
+          placeholder="Buscar por código o nombre..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           InputProps={{
@@ -345,7 +346,7 @@ const ChartOfAccounts: React.FC = () => {
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
-              <TableCell>Codigo</TableCell>
+              <TableCell>Código</TableCell>
               <TableCell>Nombre</TableCell>
               <TableCell>Clase</TableCell>
               <TableCell>Naturaleza</TableCell>
@@ -380,7 +381,7 @@ const ChartOfAccounts: React.FC = () => {
                     sx={classChipSx[acc.class] || {}}
                   />
                 </TableCell>
-                <TableCell>{acc.nature === 'D' ? 'Debito' : 'Credito'}</TableCell>
+                <TableCell>{acc.nature === 'D' ? 'Débito' : 'Crédito'}</TableCell>
                 <TableCell>{acc.level}</TableCell>
                 <TableCell>
                   <Chip
@@ -421,7 +422,7 @@ const ChartOfAccounts: React.FC = () => {
         <DialogTitle>Nueva Cuenta</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
           <TextField
-            label="Codigo"
+            label="Código"
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value })}
             fullWidth
@@ -442,8 +443,8 @@ const ChartOfAccounts: React.FC = () => {
               label="Naturaleza"
               onChange={(e) => setForm({ ...form, nature: e.target.value })}
             >
-              <MenuItem value="D">Debito (D)</MenuItem>
-              <MenuItem value="A">Credito (A)</MenuItem>
+              <MenuItem value="D">Débito (D)</MenuItem>
+              <MenuItem value="A">Crédito (A)</MenuItem>
             </Select>
           </FormControl>
         </DialogContent>
@@ -601,7 +602,7 @@ const JournalEntries: React.FC = () => {
             startIcon={<PdfIcon />}
             onClick={async () => {
               try {
-                const s = (window as any).go?.services?.AccountingService;
+                const s: any = await svc();
                 const path = await s.ExportLibroDiarioPDF(dateStr(filterStart), dateStr(filterEnd));
                 await s.OpenPDF(path);
                 toast.success('PDF generado');
@@ -617,7 +618,7 @@ const JournalEntries: React.FC = () => {
             startIcon={<CsvIcon />}
             onClick={async () => {
               try {
-                const s = (window as any).go?.services?.AccountingService;
+                const s: any = await svc();
                 const csvData = await s.ExportAccountingCSV(filterStart ? filterStart.getFullYear() : new Date().getFullYear());
                 const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
@@ -650,7 +651,7 @@ const JournalEntries: React.FC = () => {
               <TableCell width={40} />
               <TableCell>#</TableCell>
               <TableCell>Fecha</TableCell>
-              <TableCell>Descripcion</TableCell>
+              <TableCell>Descripción</TableCell>
               <TableCell>Referencia</TableCell>
               <TableCell align="right">Total</TableCell>
               <TableCell>Estado</TableCell>
@@ -673,7 +674,7 @@ const JournalEntries: React.FC = () => {
                   <TableCell>{e.date?.split('T')[0]}</TableCell>
                   <TableCell>{e.description}</TableCell>
                   <TableCell>{e.reference}</TableCell>
-                  <TableCell align="right">{fmtCOP(e.total_debit)}</TableCell>
+                  <TableCell align="right">{formatMoney(e.total_debit)}</TableCell>
                   <TableCell>
                     <Chip
                       label={e.status === 'active' ? 'Activo' : 'Anulado'}
@@ -706,8 +707,8 @@ const JournalEntries: React.FC = () => {
                             <TableRow>
                               <TableCell>Cuenta</TableCell>
                               <TableCell>Nombre</TableCell>
-                              <TableCell align="right">Debito</TableCell>
-                              <TableCell align="right">Credito</TableCell>
+                              <TableCell align="right">Débito</TableCell>
+                              <TableCell align="right">Crédito</TableCell>
                               <TableCell>Notas</TableCell>
                             </TableRow>
                           </TableHead>
@@ -716,8 +717,8 @@ const JournalEntries: React.FC = () => {
                               <TableRow key={idx}>
                                 <TableCell>{l.account?.code || l.account_id}</TableCell>
                                 <TableCell>{l.account?.name || ''}</TableCell>
-                                <TableCell align="right">{l.debit > 0 ? fmtCOP(l.debit) : ''}</TableCell>
-                                <TableCell align="right">{l.credit > 0 ? fmtCOP(l.credit) : ''}</TableCell>
+                                <TableCell align="right">{l.debit > 0 ? formatMoney(l.debit) : ''}</TableCell>
+                                <TableCell align="right">{l.credit > 0 ? formatMoney(l.credit) : ''}</TableCell>
                                 <TableCell>{l.notes}</TableCell>
                               </TableRow>
                             ))}
@@ -762,7 +763,7 @@ const JournalEntries: React.FC = () => {
               slotProps={{ textField: { size: 'small', sx: { minWidth: 160 } } }}
             />
             <TextField
-              label="Descripcion"
+              label="Descripción"
               value={entryDesc}
               onChange={(e) => setEntryDesc(e.target.value)}
               size="small"
@@ -785,8 +786,8 @@ const JournalEntries: React.FC = () => {
               <TableHead>
                 <TableRow>
                   <TableCell sx={{ minWidth: 250 }}>Cuenta</TableCell>
-                  <TableCell sx={{ width: 140 }}>Debito</TableCell>
-                  <TableCell sx={{ width: 140 }}>Credito</TableCell>
+                  <TableCell sx={{ width: 140 }}>Débito</TableCell>
+                  <TableCell sx={{ width: 140 }}>Crédito</TableCell>
                   <TableCell>Notas</TableCell>
                   <TableCell width={50} />
                 </TableRow>
@@ -864,18 +865,18 @@ const JournalEntries: React.FC = () => {
           {/* Totals */}
           <Box sx={{ display: 'flex', gap: 3, justifyContent: 'flex-end', alignItems: 'center' }}>
             <Typography variant="body2">
-              <strong>Total Debito:</strong> {fmtCOP(totalDebit)}
+              <strong>Total débito:</strong> {formatMoney(totalDebit)}
             </Typography>
             <Typography variant="body2">
-              <strong>Total Credito:</strong> {fmtCOP(totalCredit)}
+              <strong>Total crédito:</strong> {formatMoney(totalCredit)}
             </Typography>
             <Typography variant="body2" color={isBalanced ? 'success.main' : 'error.main'} fontWeight="bold">
-              Diferencia: {fmtCOP(diff)}
+              Diferencia: {formatMoney(diff)}
             </Typography>
           </Box>
 
           {!isBalanced && (
-            <Alert severity="error">El asiento no esta balanceado. Debito y Credito deben ser iguales.</Alert>
+            <Alert severity="error">El asiento no está balanceado. Débito y crédito deben ser iguales.</Alert>
           )}
         </DialogContent>
         <DialogActions>
@@ -946,7 +947,7 @@ const GeneralLedger: React.FC = () => {
           </Select>
         </FormControl>
         <TextField
-          label="Ano"
+          label="Año"
           type="number"
           size="small"
           value={year}
@@ -968,7 +969,7 @@ const GeneralLedger: React.FC = () => {
           startIcon={<PdfIcon />}
           onClick={async () => {
             try {
-              const s = (window as any).go?.services?.AccountingService;
+              const s: any = await svc();
               const path = await s.ExportLibroMayorPDF(year, month);
               await s.OpenPDF(path);
               toast.success('PDF generado');
@@ -987,11 +988,11 @@ const GeneralLedger: React.FC = () => {
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
-              <TableCell>Codigo</TableCell>
+              <TableCell>Código</TableCell>
               <TableCell>Cuenta</TableCell>
               <TableCell align="right">Saldo Inicial</TableCell>
-              <TableCell align="right">Debitos</TableCell>
-              <TableCell align="right">Creditos</TableCell>
+              <TableCell align="right">Débitos</TableCell>
+              <TableCell align="right">Créditos</TableCell>
               <TableCell align="right">Saldo Final</TableCell>
             </TableRow>
           </TableHead>
@@ -1000,10 +1001,10 @@ const GeneralLedger: React.FC = () => {
               <TableRow key={i} hover>
                 <TableCell>{r.account_code}</TableCell>
                 <TableCell>{r.account_name}</TableCell>
-                <TableCell align="right">{fmtCOP(r.open_balance)}</TableCell>
-                <TableCell align="right">{fmtCOP(r.total_debit)}</TableCell>
-                <TableCell align="right">{fmtCOP(r.total_credit)}</TableCell>
-                <TableCell align="right">{fmtCOP(r.close_balance)}</TableCell>
+                <TableCell align="right">{formatMoney(r.open_balance)}</TableCell>
+                <TableCell align="right">{formatMoney(r.total_debit)}</TableCell>
+                <TableCell align="right">{formatMoney(r.total_credit)}</TableCell>
+                <TableCell align="right">{formatMoney(r.close_balance)}</TableCell>
               </TableRow>
             ))}
             {filtered.length === 0 && !loading && (
@@ -1016,10 +1017,10 @@ const GeneralLedger: React.FC = () => {
             {filtered.length > 0 && (
               <TableRow sx={{ '& td': { fontWeight: 'bold', borderTop: 2 } }}>
                 <TableCell colSpan={2}>TOTALES</TableCell>
-                <TableCell align="right">{fmtCOP(totals.open)}</TableCell>
-                <TableCell align="right">{fmtCOP(totals.debit)}</TableCell>
-                <TableCell align="right">{fmtCOP(totals.credit)}</TableCell>
-                <TableCell align="right">{fmtCOP(totals.close)}</TableCell>
+                <TableCell align="right">{formatMoney(totals.open)}</TableCell>
+                <TableCell align="right">{formatMoney(totals.debit)}</TableCell>
+                <TableCell align="right">{formatMoney(totals.credit)}</TableCell>
+                <TableCell align="right">{formatMoney(totals.close)}</TableCell>
               </TableRow>
             )}
           </TableBody>
@@ -1039,9 +1040,9 @@ const FinancialStatements: React.FC = () => {
   const currentYear = new Date().getFullYear();
 
   const handleCloseYear = async () => {
-    if (!(await confirm({ message: `Esta seguro de realizar el Cierre Anual ${currentYear}? Esta operacion no se puede deshacer.`, variant: 'danger' }))) return;
+    if (!(await confirm({ message: `¿Está seguro de realizar el cierre anual ${currentYear}? Esta operación no se puede deshacer.`, variant: 'danger' }))) return;
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       const result = await s.CloseYear(currentYear);
       toast.success('Cierre anual completado: ' + (result || ''));
     } catch (e: any) {
@@ -1118,7 +1119,7 @@ const BalanceSheet: React.FC = () => {
           startIcon={<PdfIcon />}
           onClick={async () => {
             try {
-              const s = (window as any).go?.services?.AccountingService;
+              const s: any = await svc();
               const path = await s.ExportBalanceSheetPDF(dateStr(date));
               await s.OpenPDF(path);
               toast.success('PDF generado');
@@ -1136,7 +1137,7 @@ const BalanceSheet: React.FC = () => {
       {data && (
         <>
           <Alert severity={balanced ? 'success' : 'error'} sx={{ mb: 2 }}>
-            Activo ({fmtCOP(assets?.subtotal || 0)}) {balanced ? '=' : '!='} Pasivo ({fmtCOP(liabilities?.subtotal || 0)}) + Patrimonio ({fmtCOP(equity?.subtotal || 0)}) = {fmtCOP(equation)}
+            Activo ({formatMoney(assets?.subtotal || 0)}) {balanced ? '=' : '!='} Pasivo ({formatMoney(liabilities?.subtotal || 0)}) + Patrimonio ({formatMoney(equity?.subtotal || 0)}) = {formatMoney(equation)}
             {!balanced && (
               <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
                 Si la diferencia coincide con un asiento manual reciente, revisa que sus líneas sumen igual en débitos y créditos. La utilidad/pérdida del período ya se incluye automáticamente en Patrimonio.
@@ -1157,12 +1158,12 @@ const BalanceSheet: React.FC = () => {
                         <TableRow key={ai}>
                           <TableCell sx={{ py: 0.5 }}>{acc.code}</TableCell>
                           <TableCell sx={{ py: 0.5 }}>{acc.name}</TableCell>
-                          <TableCell align="right" sx={{ py: 0.5 }}>{fmtCOP(acc.balance)}</TableCell>
+                          <TableCell align="right" sx={{ py: 0.5 }}>{formatMoney(acc.balance)}</TableCell>
                         </TableRow>
                       ))}
                       <TableRow sx={{ '& td': { fontWeight: 'bold', borderTop: 2 } }}>
                         <TableCell colSpan={2}>Subtotal</TableCell>
-                        <TableCell align="right">{fmtCOP(section.subtotal)}</TableCell>
+                        <TableCell align="right">{formatMoney(section.subtotal)}</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>
@@ -1227,7 +1228,7 @@ const IncomeStatement: React.FC = () => {
           startIcon={<PdfIcon />}
           onClick={async () => {
             try {
-              const s = (window as any).go?.services?.AccountingService;
+              const s: any = await svc();
               const path = await s.ExportIncomeStatementPDF(dateStr(startDate), dateStr(endDate));
               await s.OpenPDF(path);
               toast.success('PDF generado');
@@ -1255,12 +1256,12 @@ const IncomeStatement: React.FC = () => {
                     <TableRow key={ai}>
                       <TableCell sx={{ py: 0.5 }}>{acc.code}</TableCell>
                       <TableCell sx={{ py: 0.5 }}>{acc.name}</TableCell>
-                      <TableCell align="right" sx={{ py: 0.5 }}>{fmtCOP(acc.balance)}</TableCell>
+                      <TableCell align="right" sx={{ py: 0.5 }}>{formatMoney(acc.balance)}</TableCell>
                     </TableRow>
                   ))}
                   <TableRow sx={{ '& td': { fontWeight: 'bold', borderTop: 2 } }}>
                     <TableCell colSpan={2}>Subtotal {section!.name}</TableCell>
-                    <TableCell align="right">{fmtCOP(section!.subtotal)}</TableCell>
+                    <TableCell align="right">{formatMoney(section!.subtotal)}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -1269,10 +1270,10 @@ const IncomeStatement: React.FC = () => {
 
           <Alert severity={netProfit >= 0 ? 'success' : 'error'} sx={{ mt: 1 }}>
             <Typography variant="h6" fontWeight="bold">
-              Utilidad Neta: {fmtCOP(netProfit)}
+              Utilidad Neta: {formatMoney(netProfit)}
             </Typography>
             <Typography variant="body2">
-              Ingresos ({fmtCOP(income?.subtotal || 0)}) - Costos ({fmtCOP(costs?.subtotal || 0)}) - Gastos ({fmtCOP(expenses?.subtotal || 0)})
+              Ingresos ({formatMoney(income?.subtotal || 0)}) - Costos ({formatMoney(costs?.subtotal || 0)}) - Gastos ({formatMoney(expenses?.subtotal || 0)})
             </Typography>
           </Alert>
         </>
@@ -1293,7 +1294,7 @@ const FinancialNotes: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       const data = await s.GetFinancialNotes(year);
       setNotes(data || []);
     } catch (e: any) {
@@ -1309,7 +1310,7 @@ const FinancialNotes: React.FC = () => {
     <Box>
       <Box sx={{ display: 'flex', gap: 2, mb: 2, alignItems: 'center' }}>
         <TextField
-          label="Ano"
+          label="Año"
           type="number"
           size="small"
           value={year}
@@ -1322,7 +1323,7 @@ const FinancialNotes: React.FC = () => {
           startIcon={<PdfIcon />}
           onClick={async () => {
             try {
-              const s = (window as any).go?.services?.AccountingService;
+              const s: any = await svc();
               const path = await s.ExportNotesPDF(year);
               await s.OpenPDF(path);
               toast.success('PDF generado');
@@ -1401,7 +1402,7 @@ const QuickEntry: React.FC = () => {
     if (!salesAmount) return;
     setSavingSales(true);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       await s.RegisterDailySales(Number(salesAmount), dateStr(salesDate), salesRef);
       toast.success('Venta diaria registrada');
       setSalesAmount('');
@@ -1418,7 +1419,7 @@ const QuickEntry: React.FC = () => {
     if (!expAmount) return;
     setSavingExp(true);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       await s.RegisterExpense(Number(expAmount), expCode, expDesc, null, dateStr(expDate));
       toast.success('Gasto registrado');
       setExpAmount('');
@@ -1435,7 +1436,7 @@ const QuickEntry: React.FC = () => {
     setSyncing(true);
     setSyncResult(null);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       const result: SyncReport = await s.SyncHistoricalEntries(dateStr(syncSince));
       setSyncResult(result);
       const newEntries = (result.closes_entered || 0) + (result.movements_entered || 0);
@@ -1519,7 +1520,7 @@ const QuickEntry: React.FC = () => {
               </Select>
             </FormControl>
             <TextField
-              label="Descripcion"
+              label="Descripción"
               size="small"
               value={expDesc}
               onChange={(e) => setExpDesc(e.target.value)}
@@ -1663,7 +1664,7 @@ const Providers: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       const data = await s.GetProviders();
       setProviders(data || []);
     } catch (e: any) {
@@ -1699,7 +1700,7 @@ const Providers: React.FC = () => {
 
   const handleSave = async () => {
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       if (editing) {
         await s.UpdateProvider({ ...form, id: editing.id });
         toast.success('Proveedor actualizado');
@@ -1718,7 +1719,7 @@ const Providers: React.FC = () => {
   const handleDelete = async (p: Provider) => {
     if (!(await confirm({ message: `Eliminar proveedor ${p.name}?`, variant: 'danger' }))) return;
     try {
-      const s = (window as any).go?.services?.AccountingService;
+      const s: any = await svc();
       await s.DeleteProvider(p.id);
       toast.success('Proveedor eliminado');
       load();
@@ -1748,7 +1749,7 @@ const Providers: React.FC = () => {
               <TableCell>Nombre</TableCell>
               <TableCell>NIT</TableCell>
               <TableCell>Tipo</TableCell>
-              <TableCell>Telefono</TableCell>
+              <TableCell>Teléfono</TableCell>
               <TableCell>Producto</TableCell>
               <TableCell align="right">Saldo</TableCell>
               <TableCell align="right">Acciones</TableCell>
@@ -1761,7 +1762,7 @@ const Providers: React.FC = () => {
                 <TableCell>{p.nit}</TableCell>
                 <TableCell>
                   <Chip
-                    label={p.person_type === 'natural' ? 'Natural' : 'Juridica'}
+                    label={p.person_type === 'natural' ? 'Natural' : 'Jurídica'}
                     size="small"
                     color={p.person_type === 'natural' ? 'primary' : 'secondary'}
                     variant="outlined"
@@ -1769,7 +1770,7 @@ const Providers: React.FC = () => {
                 </TableCell>
                 <TableCell>{p.phone}</TableCell>
                 <TableCell>{p.product_type}</TableCell>
-                <TableCell align="right">{fmtCOP(p.balance || 0)}</TableCell>
+                <TableCell align="right">{formatMoney(p.balance || 0)}</TableCell>
                 <TableCell align="right">
                   <Tooltip title="Editar">
                     <IconButton size="small" onClick={() => openEdit(p)}>
@@ -1821,11 +1822,11 @@ const Providers: React.FC = () => {
               onChange={(e) => setForm({ ...form, person_type: e.target.value })}
             >
               <MenuItem value="natural">Natural</MenuItem>
-              <MenuItem value="juridica">Juridica</MenuItem>
+              <MenuItem value="juridica">Jurídica</MenuItem>
             </Select>
           </FormControl>
           <TextField
-            label="Telefono"
+            label="Teléfono"
             size="small"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}

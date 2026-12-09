@@ -36,6 +36,8 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { GetPendingOrders, DeleteOrder, UpdateTableStatus } from '../../../wailsjs/go/services/OrderService';
 import { ResendElectronicInvoice } from '../../../wailsjs/go/services/SalesService';
 
+import { formatMoney } from '../../utils/money';
+import { getStatusLabel } from '../../utils/statusUtils';
 interface PreCloseChecksDialogProps {
   open: boolean;
   onClose: () => void;
@@ -192,9 +194,6 @@ const PreCloseChecksDialog: React.FC<PreCloseChecksDialogProps> = ({
   const totalIssues = pendingOrders.length + failedInvoices.length;
   const allClear = !loading && totalIssues === 0;
 
-  const fmtCOP = (n: number) =>
-    n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
-
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -252,9 +251,9 @@ const PreCloseChecksDialog: React.FC<PreCloseChecksDialogProps> = ({
                               variant="outlined"
                             />
                           )}
-                          <Chip label={o.status} size="small" color="warning" />
+                          <Chip label={getStatusLabel(o.status)} size="small" color="warning" />
                           <Typography variant="body2" color="primary" fontWeight={600}>
-                            {fmtCOP(o.total)}
+                            {formatMoney(o.total)}
                           </Typography>
                         </Stack>
                       }
@@ -328,7 +327,7 @@ const PreCloseChecksDialog: React.FC<PreCloseChecksDialogProps> = ({
                           </Typography>
                           <Chip label={inv.invoice_status} size="small" color="error" />
                           <Typography variant="body2" color="primary" fontWeight={600}>
-                            {fmtCOP(inv.total)}
+                            {formatMoney(inv.total)}
                           </Typography>
                         </Stack>
                       }

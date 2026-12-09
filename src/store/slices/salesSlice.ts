@@ -131,7 +131,7 @@ const salesSlice = createSlice({
       state.dailyStats = {
         totalSales,
         totalAmount,
-        averageSale: totalSales > 0 ? totalAmount / totalSales : 0,
+        averageSale: totalSales > 0 ? Math.round(totalAmount / totalSales) : 0,
       };
     });
     builder.addCase(fetchTodaySales.rejected, (state, action) => {
@@ -153,7 +153,7 @@ const salesSlice = createSlice({
       // Update daily stats
       state.dailyStats.totalSales += 1;
       state.dailyStats.totalAmount += action.payload.total;
-      state.dailyStats.averageSale = state.dailyStats.totalAmount / state.dailyStats.totalSales;
+      state.dailyStats.averageSale = Math.round(state.dailyStats.totalAmount / state.dailyStats.totalSales);
     });
 
     // Refund sale

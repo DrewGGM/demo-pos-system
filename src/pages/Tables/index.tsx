@@ -58,6 +58,7 @@ import { Table, TableArea } from '../../types/models';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
+import { formatMoney } from '../../utils/money';
 // --- Grid Layout Types ---
 
 interface TableGridLayout {
@@ -322,7 +323,7 @@ const Tables: React.FC = () => {
 
   const handleSaveTable = async () => {
     if (!tableForm.number) {
-      toast.error('El numero de mesa es requerido');
+      toast.error('El número de mesa es requerido');
       return;
     }
     if (!tableForm.area_id) {
@@ -359,7 +360,7 @@ const Tables: React.FC = () => {
     } catch (error: any) {
       const errorMsg = error.message || 'Error al guardar mesa';
       if (errorMsg.includes('duplicate key') || errorMsg.includes('unique constraint')) {
-        toast.error('Ya existe una mesa con ese numero');
+        toast.error('Ya existe una mesa con ese número');
       } else {
         toast.error(errorMsg);
       }
@@ -367,7 +368,7 @@ const Tables: React.FC = () => {
   };
 
   const handleDeleteTable = async (id: number) => {
-    if (await confirm({ message: 'Esta seguro de eliminar esta mesa?', variant: 'danger' })) {
+    if (await confirm({ message: '¿Está seguro de eliminar esta mesa?', variant: 'danger' })) {
       try {
         await wailsOrderService.deleteTable(id);
         toast.success('Mesa eliminada');
@@ -689,7 +690,7 @@ const Tables: React.FC = () => {
         {/* Order total badge for occupied tables */}
         {table.status === 'occupied' && orderTotal != null && (
           <Chip
-            label={`$${orderTotal.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+            label={formatMoney(orderTotal)}
             size="small"
             sx={{
               mt: 0.5,
@@ -1008,7 +1009,7 @@ const Tables: React.FC = () => {
       >
         {/* Header */}
         <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="h6" gutterBottom>Gestion de Mesas</Typography>
+          <Typography variant="h6" gutterBottom>Gestión de Mesas</Typography>
 
           {/* Edit Mode Toggle */}
           <FormControlLabel
@@ -1034,7 +1035,7 @@ const Tables: React.FC = () => {
         {/* Area Selector */}
         <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-            <Typography variant="subtitle2">Area</Typography>
+            <Typography variant="subtitle2">Área</Typography>
             <IconButton size="small" onClick={() => setAreaManageDialog(true)}>
               <SettingsIcon fontSize="small" />
             </IconButton>
@@ -1105,7 +1106,7 @@ const Tables: React.FC = () => {
 
         {/* Grid Layout Options */}
         <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="subtitle2" gutterBottom>Layout de Cuadricula</Typography>
+          <Typography variant="subtitle2" gutterBottom>Distribución en cuadrícula</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
             {gridLayout.rows} filas x {gridLayout.columns} columnas
           </Typography>
@@ -1126,7 +1127,7 @@ const Tables: React.FC = () => {
                 startIcon={<DragIcon />}
                 onClick={() => setEditLayoutMode(!editLayoutMode)}
               >
-                {editLayoutMode ? 'Listo' : 'Editar Layout'}
+                {editLayoutMode ? 'Listo' : 'Editar distribución'}
               </Button>
             )}
           </Box>
@@ -1188,7 +1189,7 @@ const Tables: React.FC = () => {
             <Box sx={{ display: 'flex', gap: 2 }}>
               <TextField
                 fullWidth
-                label="Numero de Mesa"
+                label="Número de Mesa"
                 value={tableForm.number}
                 onChange={(e) => setTableForm({ ...tableForm, number: e.target.value })}
               />
@@ -1209,11 +1210,11 @@ const Tables: React.FC = () => {
                 onChange={(e) => setTableForm({ ...tableForm, capacity: Number(e.target.value) })}
               />
               <FormControl fullWidth required>
-                <InputLabel>Area</InputLabel>
+                <InputLabel>Área</InputLabel>
                 <Select
                   value={tableForm.area_id || ''}
                   onChange={(e) => setTableForm({ ...tableForm, area_id: e.target.value ? Number(e.target.value) : undefined })}
-                  label="Area"
+                  label="Área"
                 >
                   {areas.map(area => (
                     <MenuItem key={area.id} value={area.id}>
@@ -1285,7 +1286,7 @@ const Tables: React.FC = () => {
             />
             <TextField
               fullWidth
-              label="Descripcion"
+              label="Descripción"
               value={areaForm.description}
               onChange={(e) => setAreaForm({ ...areaForm, description: e.target.value })}
               multiline
@@ -1338,7 +1339,7 @@ const Tables: React.FC = () => {
                 >
                   <ListItemText
                     primary={area.name}
-                    secondary={`${tables.filter(t => t.area_id === area.id).length} mesa(s) - ${area.description || 'Sin descripcion'}`}
+                    secondary={`${tables.filter(t => t.area_id === area.id).length} mesa(s) - ${area.description || 'Sin descripción'}`}
                   />
                   <ListItemSecondaryAction>
                     <IconButton onClick={() => handleOpenAreaDialog(area)}>
@@ -1398,7 +1399,7 @@ const Tables: React.FC = () => {
               )}
               {detailTable.current_order && (
                 <Typography variant="body2">
-                  <strong>Orden:</strong> ${detailTable.current_order.total?.toLocaleString('es-CO') || '0'}
+                  <strong>Orden:</strong> {formatMoney(detailTable.current_order.total)}
                 </Typography>
               )}
             </Box>
@@ -1428,7 +1429,7 @@ const Tables: React.FC = () => {
 
       {/* Grid Settings Dialog */}
       <Dialog open={gridSettingsDialog} onClose={() => setGridSettingsDialog(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Configurar Cuadricula</DialogTitle>
+        <DialogTitle>Configurar cuadrícula</DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 2 }}>
             <Box>

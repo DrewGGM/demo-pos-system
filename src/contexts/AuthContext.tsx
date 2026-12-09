@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { wailsAuthService } from '../services/wailsAuthService';
 import { Employee } from '../types/models';
 
+import { formatMoney } from '../utils/money';
 interface AuthContextType {
   isAuthenticated: boolean;
   user: Employee | null;
@@ -41,11 +42,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             localStorage.removeItem('token');
           }
         }
-      } catch (error: any) {
-        // Clear token if database not initialized (first run) or any other error
-        if (error?.message?.includes('database not initialized') ||
-            error?.message?.includes('invalid memory address')) {
-        }
+      } catch {
         localStorage.removeItem('token');
       } finally {
         setLoading(false);
@@ -65,7 +62,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const register = await wailsAuthService.getOpenCashRegister(response.employee.id!);
       if (register && register.id) {
         setCashRegisterId(register.id);
-        toast.info(`Caja abierta: ${register.opening_amount}`, { toastId: 'cash-register-open' });
+        toast.info(`Caja abierta con ${formatMoney(register.opening_amount)}`, { toastId: 'cash-register-open' });
       } else {
         toast.warning('No hay caja abierta. Por favor abra la caja para realizar ventas.', { toastId: 'cash-register-warning' });
       }
@@ -87,7 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const register = await wailsAuthService.getOpenCashRegister(response.employee.id!);
       if (register && register.id) {
         setCashRegisterId(register.id);
-        toast.info(`Caja abierta: ${register.opening_amount}`, { toastId: 'cash-register-open' });
+        toast.info(`Caja abierta con ${formatMoney(register.opening_amount)}`, { toastId: 'cash-register-open' });
       } else {
         toast.warning('No hay caja abierta. Por favor abra la caja para realizar ventas.', { toastId: 'cash-register-warning' });
       }
@@ -137,7 +134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (report.difference !== 0) {
         const differenceType = report.difference > 0 ? 'Sobrante' : 'Faltante';
         const differenceAmount = Math.abs(report.difference);
-        toast.warning(`${differenceType}: $${differenceAmount.toLocaleString('es-CO')}`);
+        toast.warning(`${differenceType}: ${formatMoney(differenceAmount)}`);
       }
       
       toast.success('Caja cerrada exitosamente');

@@ -1,6 +1,10 @@
-import { getAll, getById, create, update, remove, generateOrderNumber, generateSaleNumber, initDemoData, getStore, setStore } from './mockBackend';
+import { getAll, getById, create, update, remove, generateSaleNumber, getStore, setStore, localDateKey, LIABILITY_NO_RESPONSABLE_IVA } from './mockBackend';
 import { Sale, Customer, PaymentMethod, ProcessSaleData } from '../types/models';
+import { liberarMesaSiQuedaVacia } from '../../wailsjs/go/services/OrderService';
+import { applyOrderInventory } from './demoInventory';
+import { facturaEnValidacion, resolverFacturasPendientes } from './demoDian';
 
+import { sinImpresora } from './wailsPrinterService';
 // DIAN Closing Report Types
 export interface CategorySalesDetail {
   category_id: number;
@@ -95,6 +99,13 @@ export interface DIANClosingReport {
   grand_total: number;
 }
 
+/** Las ventas, con las facturas que la DIAN simulada ya contesto. */
+function leerVentas(): any[] {
+  const ventas = getAll<any>('sales');
+  if (resolverFacturasPendientes(ventas)) setStore('sales', ventas);
+  return ventas;
+}
+
 class WailsSalesService {
   // Sales
   async processSale(saleData: ProcessSaleData): Promise<Sale> {
@@ -135,6 +146,11 @@ class WailsSalesService {
           requires_voucher: method.requires_voucher || false,
           is_active: method.is_active ?? true,
           display_order: method.display_order || 0,
+          // Sin estas dos banderas el arqueo trataba CUALQUIER cobro como
+          // efectivo (`undefined !== false`), asi que una venta con datafono
+          // inflaba el efectivo esperado y abria un sobrante por su importe.
+          affects_cash_register: method.affects_cash_register === true,
+          show_in_cash_summary: method.show_in_cash_summary !== false,
         } : undefined,
         amount: pm.amount || 0,
         reference: pm.reference || '',
@@ -149,6 +165,8 @@ class WailsSalesService {
         id: order.id,
         order_number: order.order_number || '',
         type: order.type,
+        // La columna Tipo de Ventas lee el tipo completo (nombre y color).
+        order_type: getById<any>('order_types', order.order_type_id) || undefined,
         status: 'paid',
         items: order.items || [],
         subtotal: order.subtotal || 0,
@@ -201,82 +219,101 @@ class WailsSalesService {
     const saleIdx = sales.findIndex((s: any) => s.id === created.id);
     if (saleIdx !== -1) {
       sales[saleIdx].payment_details = sales[saleIdx].payment_details.map((pd: any) => ({ ...pd, sale_id: created.id }));
+      // Como en LyrooPOS, la factura electronica sale sola al cobrar.
+      if (sales[saleIdx].needs_electronic_invoice) {
+        sales[saleIdx].electronic_invoice = facturaEnValidacion(sales[saleIdx], now);
+      }
       setStore('sales', sales);
     }
 
     // Mark order as paid
     update<any>('orders', order.id, { status: 'paid' });
 
-    // Free the table if order had one
+    // Liberar la mesa solo si a esa mesa no le queda ningun pedido vivo.
+    // Cobrar una de dos comandas de la misma mesa no puede dejarla libre
+    // mientras la otra sigue en la cocina.
     if (order.table_id) {
-      try {
-        update<any>('tables', order.table_id, { status: 'available' });
-      } catch (_) { /* ignore */ }
+      liberarMesaSiQuedaVacia(order.table_id, order.id);
     }
 
-    return this._mapSale(created);
+    return this._mapSale(sales[saleIdx] ?? created);
   }
 
   async getSale(id: number): Promise<Sale> {
-    const sale = getById<any>('sales', id);
+    const sale = leerVentas().find((s: any) => s.id === id);
     if (!sale) throw new Error('Error al obtener venta');
     return this._mapSale(sale);
   }
 
   async getSales(): Promise<Sale[]> {
-    return getAll<any>('sales').map((s: any) => this._mapSale(s));
+    return leerVentas().map((s: any) => this._mapSale(s));
   }
 
-  async getSalesHistory(limit: number = 100, offset: number = 0): Promise<{ sales: Sale[]; total: number }> {
-    const all = getAll<any>('sales');
-    const sorted = all.sort((a: any, b: any) => (b.created_at || '').localeCompare(a.created_at || ''));
-    const sliced = sorted.slice(offset, offset + limit);
+  /**
+   * Historial paginado. Antes ignoraba `startDate`, `endDate` y `search`, asi
+   * que los dos selectores de fecha y el buscador de la pagina Ventas no
+   * hacian absolutamente nada: siempre salia la lista completa.
+   */
+  async getSalesHistory(
+    limit: number = 100,
+    offset: number = 0,
+    startDate?: string,
+    endDate?: string,
+    search?: string,
+  ): Promise<{ sales: Sale[]; total: number }> {
+    const desde = startDate ? new Date(startDate).getTime() : null;
+    const hasta = endDate ? new Date(endDate).getTime() : null;
+    const termino = (search || '').trim().toLowerCase();
+
+    const filtradas = leerVentas().filter((s: any) => {
+      const cuando = new Date(s.created_at || 0).getTime();
+      if (desde !== null && Number.isFinite(desde) && cuando < desde) return false;
+      if (hasta !== null && Number.isFinite(hasta) && cuando > hasta) return false;
+      if (termino) {
+        const heno = [
+          s.sale_number,
+          s.customer?.name,
+          s.customer?.identification_number,
+          s.notes,
+        ].filter(Boolean).join(' ').toLowerCase();
+        if (!heno.includes(termino)) return false;
+      }
+      return true;
+    });
+
+    const ordenadas = filtradas.sort(
+      (a: any, b: any) => (b.created_at || '').localeCompare(a.created_at || '')
+    );
     return {
-      sales: sliced.map((s: any) => this._mapSale(s)),
-      total: all.length,
+      sales: ordenadas.slice(offset, offset + limit).map((s: any) => this._mapSale(s)),
+      total: filtradas.length,
     };
   }
 
-  // Simula reenvío DIAN: 75% éxito, 25% falla. El estado fe_* queda
-  // grabado en la venta para que la UI muestre badge correcto y permita
-  // reintentos. Antes era no-op completo y el toast "reenviada" mentía.
+  /**
+   * Reenvio a la DIAN simulada. La factura vuelve a "Validando..." con su
+   * mismo numero (o con uno nuevo si nunca se emitio) y queda aceptada al
+   * cumplirse la espera, igual que el primer envio.
+   */
   async resendElectronicInvoice(saleId: number): Promise<void> {
     const sale = getById<any>('sales', saleId);
     if (!sale) throw new Error('Venta no encontrada');
-    const attempts = (sale.fe_attempts || 0) + 1;
-    const succeeded = (sale.id % 4) !== 0; // determinístico
-    if (succeeded) {
-      const cufe = btoa(`${sale.id}-${Date.now()}`).slice(0, 96);
-      update('sales', saleId, {
-        fe_status: 'accepted',
-        fe_attempts: attempts,
-        fe_last_error: '',
-        cufe,
-        electronic_invoice_status: 'sent',
-        electronic_invoice_sent_at: new Date().toISOString(),
-      } as any);
-    } else {
-      update('sales', saleId, {
-        fe_status: 'failed',
-        fe_attempts: attempts,
-        fe_last_error: 'Error simulado de DIAN (modo demo). Reintenta.',
-        electronic_invoice_status: 'failed',
-      } as any);
-      throw new Error('Error simulado de DIAN (modo demo). Reintenta.');
-    }
+    const anterior = sale.electronic_invoice;
+    if (anterior?.status === 'accepted') return;
+    const numero = anterior?.invoice_number ? Number(anterior.invoice_number) : undefined;
+    const factura = facturaEnValidacion(sale, new Date().toISOString(), numero);
+    update<any>('sales', saleId, {
+      electronic_invoice: { ...factura, retry_count: (anterior?.retry_count || 0) + (anterior ? 1 : 0) },
+    });
   }
 
-  // Marca la venta como factura electrónica y dispara un primer envío para
-  // que la UI vea estado de inmediato (mismo comportamiento que el backend).
+  /** Marca la venta como factura electronica y la envia en el acto. */
   async convertToElectronicInvoice(saleId: number): Promise<void> {
     update<any>('sales', saleId, {
       invoice_type: 'electronic',
       needs_electronic_invoice: true,
-      fe_status: 'pending',
     });
-    try {
-      await this.resendElectronicInvoice(saleId);
-    } catch { /* el caller verá el estado en la venta */ }
+    await this.resendElectronicInvoice(saleId);
   }
 
   async getSalesReport(startDate?: string, endDate?: string): Promise<any> {
@@ -298,19 +335,11 @@ class WailsSalesService {
     const products = getAll<any>('products');
     const categories = getAll<any>('categories');
 
-    // created_at es ISO con hora. El filtro previo usaba ">" contra una
-    // fecha sin hora, lo que excluía todas las ventas hechas el último día
-    // del rango. Comparamos la parte YYYY-MM-DD local para que el rango
+    // created_at es ISO con hora: se compara su dia local para que el rango
     // sea inclusivo en ambos extremos.
-    const dayKey = (iso: string | undefined): string => {
-      if (!iso) return '';
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return '';
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
     const filtered = sales.filter((s: any) => {
       if (s.status === 'refunded') return false;
-      const d = dayKey(s.created_at);
+      const d = localDateKey(s.created_at);
       if (startDate && d < startDate) return false;
       if (endDate && d > endDate) return false;
       return true;
@@ -468,20 +497,12 @@ class WailsSalesService {
     return paid - total;
   }
 
-  // Impresión en demo: lanzamos window.print() para que el usuario al menos
-  // vea el diálogo nativo del navegador. No se imprime un recibo formateado
-  // (eso lo hace el servicio Wails real con la impresora térmica), pero al
-  // menos el botón hace algo visible.
   async printReceipt(_saleId: number): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-      window.print();
-    }
+    sinImpresora();
   }
 
   async printInvoice(_saleId: number): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-      window.print();
-    }
+    sinImpresora();
   }
 
   async exportSalesReport(startDate?: Date, endDate?: Date): Promise<Blob> {
@@ -494,20 +515,62 @@ class WailsSalesService {
 
   // Additional methods for Redux slices
   async getTodaySales(): Promise<Sale[]> {
-    const today = new Date().toISOString().split('T')[0];
-    return getAll<any>('sales')
-      .filter((s: any) => s.created_at?.startsWith(today))
+    const today = localDateKey(new Date());
+    return leerVentas()
+      .filter((s: any) => localDateKey(s.created_at) === today)
       .map((s: any) => this._mapSale(s));
   }
 
+  /**
+   * Reembolso. Espeja SalesService.RefundSale del backend:
+   *
+   *  - Lo devuelto se acumula en `refunded_amount`. Sin ese acumulado, tres
+   *    devoluciones de $60.000 sobre una venta de $100.000 sacaban $180.000
+   *    del cajon sin que nada lo impidiera.
+   *  - El estado sale del acumulado, no del tramo: devolver 60 y luego 40
+   *    deja la venta como `refunded`, no en `partial_refund` para siempre.
+   *  - El genero vuelve al almacen SOLO si se deshace la venta entera. Un
+   *    reembolso parcial en un restaurante casi nunca es devolucion de
+   *    mercancia (es un ajuste de precio sobre comida ya servida): reponerla
+   *    seria inventar existencias.
+   */
   async refundSale(saleId: number, amount: number, reason: string, employeeId: number): Promise<void> {
     const sale = getById<any>('sales', saleId);
     if (!sale) throw new Error('Error al reembolsar venta');
-    const newStatus = amount >= (sale.total || 0) ? 'refunded' : 'partial_refund';
-    update<any>('sales', saleId, { status: newStatus, notes: (sale.notes ? sale.notes + ' | ' : '') + 'Reembolso: ' + reason });
+    if (sale.status === 'refunded') throw new Error('La venta ya fue reembolsada por completo');
+    if (!(amount > 0)) throw new Error('El monto a reembolsar debe ser mayor que cero');
+
+    const total = sale.total || 0;
+    const yaDevuelto = sale.refunded_amount || 0;
+    if (yaDevuelto + amount > total + 0.01) {
+      throw new Error(
+        `No se puede devolver ${amount}: de esta venta (${total}) ya se devolvieron ` +
+        `${yaDevuelto}, quedan ${total - yaDevuelto}`
+      );
+    }
+
+    const totalDevuelto = yaDevuelto + amount;
+    const devueltaEntera = totalDevuelto >= total - 0.01;
+
+    update<any>('sales', saleId, {
+      status: devueltaEntera ? 'refunded' : 'partial_refund',
+      refunded_amount: totalDevuelto,
+      notes: (sale.notes ? sale.notes + ' | ' : '') + 'Reembolso: ' + reason,
+    });
+
+    if (devueltaEntera) {
+      const items = sale.order?.items || [];
+      applyOrderInventory(items, 'restore', `Reembolso venta ${sale.sale_number || saleId}`, employeeId);
+    }
   }
 
+  /** Borrar una venta deshace su efecto en inventario, como en produccion. */
   async deleteSale(saleId: number, employeeId: number): Promise<void> {
+    const sale = getById<any>('sales', saleId);
+    if (sale && sale.status !== 'refunded') {
+      const items = sale.order?.items || [];
+      applyOrderInventory(items, 'restore', `Venta eliminada ${sale.sale_number || saleId}`, employeeId);
+    }
     remove('sales', saleId);
   }
 
@@ -547,7 +610,9 @@ class WailsSalesService {
     const config = getStore<any>('restaurant_config', {});
     const sales = getAll<any>('sales');
     const filteredSales = sales.filter((s: any) => {
-      const saleDate = (s.created_at || '').split('T')[0];
+      // Una venta devuelta entera no se declara.
+      if (s.status === 'refunded') return false;
+      const saleDate = localDateKey(s.created_at);
       if (period === 'daily') return saleDate === date;
       if (period === 'custom' && endDate) return saleDate >= date && saleDate <= endDate;
       return saleDate >= date;
@@ -629,19 +694,28 @@ class WailsSalesService {
     }
     const payment_methods: PaymentMethodSummary[] = Object.values(methodBuckets).sort((a, b) => b.total - a.total);
 
+    // El informe decia "Responsable de IVA" e "IVA 19%" aunque el negocio de
+    // ejemplo es no responsable (117) y sus ventas no llevan IVA.
+    const noResponsable = config.type_liability_id === LIABILITY_NO_RESPONSABLE_IVA;
+    // Rango de facturas: los numeros FE de las ventas con factura electronica.
+    const facturas = filteredSales
+      .filter((s: any) => s.electronic_invoice?.invoice_number)
+      .sort((a: any, b: any) => Number(a.electronic_invoice.invoice_number) - Number(b.electronic_invoice.invoice_number))
+      .map((s: any) => `${s.electronic_invoice.prefix}${s.electronic_invoice.invoice_number}`);
+
     return {
-      business_name: config.business_name || 'Demo Restaurant S.A.S',
-      commercial_name: config.name || 'Restaurant Demo POS',
-      nit: config.nit || '900123456',
-      dv: '7',
-      regime: 'Responsable de IVA',
-      liability: 'O-13',
+      business_name: config.business_name || '',
+      commercial_name: config.name || '',
+      nit: config.nit || '',
+      dv: config.dv || '',
+      regime: noResponsable ? 'No responsable de IVA' : 'Responsable de IVA',
+      liability: noResponsable ? 'R-99-PN' : 'O-13',
       address: config.address || '',
       city: 'Armenia',
-      department: 'Quindio',
+      department: 'Quindío',
       phone: config.phone || '',
       email: config.email || '',
-      resolution: 'No configurada (Demo)',
+      resolution: 'Resolución de ejemplo (DIAN simulada)',
       resolution_prefix: 'FE',
       resolution_from: 1,
       resolution_to: 10000,
@@ -649,14 +723,14 @@ class WailsSalesService {
       resolution_date_to: '2026-12-31',
       report_date: date,
       generated_at: new Date().toISOString(),
-      first_invoice_number: filteredSales.length > 0 ? filteredSales[0].sale_number || '' : '',
-      last_invoice_number: filteredSales.length > 0 ? filteredSales[filteredSales.length - 1].sale_number || '' : '',
+      first_invoice_number: facturas[0] || '',
+      last_invoice_number: facturas[facturas.length - 1] || '',
       total_invoices: filteredSales.length,
       sales_by_category,
       sales_by_tax: [{
-        tax_type_id: 1,
-        tax_type_name: 'IVA 19%',
-        tax_percent: 19,
+        tax_type_id: noResponsable ? 0 : 1,
+        tax_type_name: noResponsable ? 'Sin IVA (no responsable)' : 'IVA 19%',
+        tax_percent: noResponsable ? 0 : 19,
         base_amount: totalSubtotal,
         tax_amount: totalTax,
         total: totalSales,
@@ -678,9 +752,7 @@ class WailsSalesService {
   }
 
   async printDIANClosingReport(_date: string, _period: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom' = 'daily', _endDate?: string): Promise<void> {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-      window.print();
-    }
+    sinImpresora();
   }
 
   // Internal mappers
@@ -703,6 +775,7 @@ class WailsSalesService {
       change: s.change || 0,
       payment_method: s.payment_method || '',
       status: s.status as 'completed' | 'refunded' | 'partial_refund',
+      refunded_amount: s.refunded_amount || 0,
       invoice_type: s.invoice_type || 'none',
       needs_electronic_invoice: s.needs_electronic_invoice || false,
       electronic_invoice: s.electronic_invoice,

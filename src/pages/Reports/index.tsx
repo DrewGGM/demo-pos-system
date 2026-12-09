@@ -21,6 +21,8 @@ import {
 } from '@mui/x-date-pickers';
 import { Chip } from '@mui/material';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+// Sin locale el selector pide MM/DD/YYYY en una pantalla en espanol.
+import { es as localeEs } from 'date-fns/locale';
 import {
   TrendingUp as TrendingUpIcon,
   TrendingDown as TrendingDownIcon,
@@ -49,12 +51,14 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { format, startOfMonth, endOfMonth, subDays, startOfDay, endOfDay } from 'date-fns';
+import { format, parseISO, startOfMonth, endOfMonth, subDays, startOfDay, endOfDay } from 'date-fns';
 import { wailsReportsService } from '../../services/wailsReportsService';
 import { toast } from 'react-toastify';
 import { ArrowBack as ArrowBackIcon, ArrowForward as ArrowForwardIcon } from '@mui/icons-material';
 import { useDIANMode } from '../../hooks';
+import InformePorMarcas from './InformePorMarcas';
 
+import { formatMoney, formatPercent, formatQuantity } from '../../utils/money';
 const Reports: React.FC = () => {
   const { isDIANMode } = useDIANMode();
   const [selectedTab, setSelectedTab] = useState(0);
@@ -127,7 +131,7 @@ const Reports: React.FC = () => {
         setStats({
           totalSales: salesReport.total_sales || 0,
           totalOrders: salesReport.number_of_sales || 0,
-          averageTicket: salesReport.average_sale || 0,
+          averageTicket: Math.round(salesReport.average_sale || 0),
           totalCustomers: custStats?.total_customers || 0,
           totalProductsSold: totalProductsSold,
           growth: salesMetric?.growth_percent || 0,
@@ -194,11 +198,12 @@ const Reports: React.FC = () => {
         start = startOfDay(now);
         end = endOfDay(now);
         break;
-      case 'yesterday':
+      case 'yesterday': {
         const yesterday = subDays(now, 1);
         start = startOfDay(yesterday);
         end = endOfDay(yesterday);
         break;
+      }
       case 'last7days':
         start = startOfDay(subDays(now, 6));
         end = endOfDay(now);
@@ -306,17 +311,17 @@ const Reports: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
                 {trend > 0 ? (
                   <TrendingUpIcon sx={{ color: 'success.main', fontSize: 16 }} />
-                ) : (
+                ) : trend < 0 ? (
                   <TrendingDownIcon sx={{ color: 'error.main', fontSize: 16 }} />
-                )}
+                ) : null}
                 <Typography
                   variant="caption"
                   sx={{
-                    color: trend > 0 ? 'success.main' : 'error.main',
+                    color: trend > 0 ? 'success.main' : trend < 0 ? 'error.main' : 'text.secondary',
                     ml: 0.5,
                   }}
                 >
-                  {Math.abs(trend)}%
+                  {formatPercent(Math.abs(trend))} vs. período anterior
                 </Typography>
               </Box>
             )}
@@ -438,7 +443,7 @@ const Reports: React.FC = () => {
               </IconButton>
 
               <Box sx={{ display: 'flex', gap: 2, flex: 1 }}>
-                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
                   <DatePicker
                     label="Fecha Inicio"
                     value={dateRange.start}
@@ -448,7 +453,7 @@ const Reports: React.FC = () => {
                     }}
                   />
                 </LocalizationProvider>
-                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
                   <DatePicker
                     label="Fecha Fin"
                     value={dateRange.end}
@@ -473,7 +478,7 @@ const Reports: React.FC = () => {
         <Grid item xs={12} sm={6} md={2.4}>
           <StatCard
             title="Ventas Totales"
-            value={`$${stats.totalSales.toLocaleString('es-CO')}`}
+            value={formatMoney(stats.totalSales)}
             icon={<MoneyIcon sx={{ color: 'success.main' }} />}
             trend={stats.growth}
             color="success"
@@ -491,7 +496,7 @@ const Reports: React.FC = () => {
         <Grid item xs={12} sm={6} md={2.4}>
           <StatCard
             title="Ticket Promedio"
-            value={`$${stats.averageTicket.toLocaleString('es-CO')}`}
+            value={formatMoney(stats.averageTicket)}
             icon={<ReceiptIcon sx={{ color: 'info.main' }} />}
             trend={keyMetrics.find(m => m.metric === 'Ticket Promedio')?.growth_percent}
             color="info"
@@ -541,6 +546,7 @@ const Reports: React.FC = () => {
               <Tab key="sales-payments" label="Métodos de Pago" />,
               <Tab key="sales-customers" label="Clientes" />,
               <Tab key="sales-compare" label="Comparativo" />,
+              <Tab key="sales-brands" label="Marcas" />,
             ]
           )}
         </Tabs>
@@ -568,7 +574,7 @@ const Reports: React.FC = () => {
                   <XAxis dataKey="name" />
                   <YAxis yAxisId="left" />
                   <YAxis yAxisId="right" orientation="right" />
-                  <Tooltip formatter={(value: any, name: any) => name === 'ventas' ? `$${Number(value).toLocaleString('es-CO')}` : value} />
+                  <Tooltip formatter={(value: any, name: any) => name === 'ventas' ? formatMoney(Number(value)) : value} />
                   <Legend />
                   <Bar yAxisId="left" dataKey="ventas" fill="#8884d8" name="Ventas ($)" />
                   <Bar yAxisId="right" dataKey="ordenes" fill="#82ca9d" name="Órdenes" />
@@ -581,8 +587,8 @@ const Reports: React.FC = () => {
                     <Box sx={{ display: 'flex', gap: 3 }}>
                       <Typography variant="body2" color="text.secondary">{e.number_of_sales} ventas</Typography>
                       <Typography variant="body2" color="text.secondary">{e.total_items} items</Typography>
-                      <Typography variant="body2" fontWeight="bold">${e.total_sales.toLocaleString('es-CO')}</Typography>
-                      <Typography variant="body2" color="text.secondary">Promedio ${Math.round(e.average_sale).toLocaleString('es-CO')}</Typography>
+                      <Typography variant="body2" fontWeight="bold">{formatMoney(e.total_sales)}</Typography>
+                      <Typography variant="body2" color="text.secondary">Promedio {formatMoney(Math.round(e.average_sale))}</Typography>
                     </Box>
                   </Box>
                 ))}
@@ -607,7 +613,7 @@ const Reports: React.FC = () => {
               <Grid item xs={12} sm={4}>
                 <Paper sx={{ p: 2, textAlign: 'center' }}>
                   <MoneyIcon sx={{ fontSize: 40, color: 'success.main' }} />
-                  <Typography variant="h4">${(inventoryReport.total_value || 0).toLocaleString('es-CO')}</Typography>
+                  <Typography variant="h4">{formatMoney(inventoryReport.total_value)}</Typography>
                   <Typography variant="body2" color="text.secondary">Valor del inventario</Typography>
                 </Paper>
               </Grid>
@@ -630,7 +636,7 @@ const Reports: React.FC = () => {
                         <Box sx={{ display: 'flex', gap: 3 }}>
                           <Typography variant="body2" color="text.secondary">{c.products} productos</Typography>
                           <Typography variant="body2" color="warning.main">{c.lowStock} bajos</Typography>
-                          <Typography variant="body2" fontWeight="bold">${(c.value || 0).toLocaleString('es-CO')}</Typography>
+                          <Typography variant="body2" fontWeight="bold">{formatMoney(c.value)}</Typography>
                         </Box>
                       </Box>
                     ))
@@ -679,7 +685,7 @@ const Reports: React.FC = () => {
                       <Typography variant="body2">{p.product_name}</Typography>
                       <Box sx={{ display: 'flex', gap: 3 }}>
                         <Typography variant="body2" color="text.secondary">{p.quantity} unidades</Typography>
-                        <Typography variant="body2" fontWeight="bold">${(p.total_sales || 0).toLocaleString('es-CO')}</Typography>
+                        <Typography variant="body2" fontWeight="bold">{formatMoney(p.total_sales)}</Typography>
                       </Box>
                     </Box>
                   ))
@@ -704,22 +710,27 @@ const Reports: React.FC = () => {
                 <ResponsiveContainer width="100%" height={300}>
                   <LineChart data={salesData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" />
-                    <YAxis yAxisId="left" />
-                    <YAxis yAxisId="right" orientation="right" />
-                    <Tooltip />
+                    <XAxis dataKey="date" tickFormatter={(d: string) => format(parseISO(d), 'd MMM', { locale: localeEs })} />
+                    <YAxis yAxisId="left" width={96} tickFormatter={(v: number) => formatMoney(v)} />
+                    <YAxis yAxisId="right" orientation="right" allowDecimals={false} />
+                    <Tooltip
+                      labelFormatter={(d: string) => format(parseISO(d), "EEEE d 'de' MMMM", { locale: localeEs })}
+                      formatter={(value: any, name: any) => (name === 'Ventas' ? formatMoney(Number(value)) : value)}
+                    />
                     <Legend />
                     <Line
                       type="monotone"
                       dataKey="sales"
-                      stroke="#8884d8"
-                      name="Ventas ($)"
+                      stroke="#542EB1"
+                      strokeWidth={2}
+                      name="Ventas"
                       yAxisId="left"
                     />
                     <Line
                       type="monotone"
                       dataKey="orders"
-                      stroke="#82ca9d"
+                      stroke="#10B981"
+                      strokeWidth={2}
                       name="Órdenes"
                       yAxisId="right"
                     />
@@ -793,7 +804,7 @@ const Reports: React.FC = () => {
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="method" />
                     <YAxis />
-                    <Tooltip formatter={(value: any) => `$${value.toLocaleString('es-CO')}`} />
+                    <Tooltip formatter={(value: any) => formatMoney(value)} />
                     <Legend />
                     <Bar dataKey="amount" fill="#8884d8" name="Monto ($)" />
                   </BarChart>
@@ -821,7 +832,7 @@ const Reports: React.FC = () => {
                     >
                       <Typography variant="body2">{payment.method}</Typography>
                       <Typography variant="body2" fontWeight="bold">
-                        ${payment.amount.toLocaleString('es-CO')}
+                        {formatMoney(payment.amount)}
                       </Typography>
                     </Box>
                   ))
@@ -846,7 +857,7 @@ const Reports: React.FC = () => {
                       cx="50%"
                       cy="50%"
                       labelLine={false}
-                      label={({ method, amount }) => `${method}: $${amount.toLocaleString('es-CO')}`}
+                      label={({ method, amount }) => `${method}: ${formatMoney(amount)}`}
                       outerRadius={100}
                       fill="#8884d8"
                       dataKey="amount"
@@ -856,7 +867,7 @@ const Reports: React.FC = () => {
                         return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
                       })}
                     </Pie>
-                    <Tooltip formatter={(value: any) => `$${value.toLocaleString('es-CO')}`} />
+                    <Tooltip formatter={(value: any) => formatMoney(value)} />
                   </PieChart>
                 </ResponsiveContainer>
               </Paper>
@@ -905,19 +916,19 @@ const Reports: React.FC = () => {
                     <Typography variant="body2" color="text.secondary">
                       Tasa de Retención
                     </Typography>
-                    <Typography variant="h5">{customerStats?.retention_rate.toFixed(1) || 0}%</Typography>
+                    <Typography variant="h5">{formatPercent(customerStats?.retention_rate)}</Typography>
                   </Box>
                   <Box sx={{ mb: 2 }}>
                     <Typography variant="body2" color="text.secondary">
                       Valor Promedio por Cliente
                     </Typography>
-                    <Typography variant="h5">${(customerStats?.average_value_per_customer || 0).toLocaleString('es-CO')}</Typography>
+                    <Typography variant="h5">{formatMoney(customerStats?.average_value_per_customer)}</Typography>
                   </Box>
                   <Box sx={{ mb: 2 }}>
                     <Typography variant="body2" color="text.secondary">
                       Frecuencia de Visita
                     </Typography>
-                    <Typography variant="h5">{(customerStats?.visit_frequency || 0).toFixed(1)} veces/mes</Typography>
+                    <Typography variant="h5">{formatQuantity(customerStats?.visit_frequency, 1)} veces/mes</Typography>
                   </Box>
                   <Box>
                     <Typography variant="body2" color="text.secondary">
@@ -983,12 +994,12 @@ const Reports: React.FC = () => {
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <Typography variant="body2">
                               {typeof item.current_value === 'number' && item.current_value > 1000
-                                ? `$${item.current_value.toLocaleString('es-CO')}`
+                                ? formatMoney(item.current_value)
                                 : item.current_value}
                             </Typography>
                             <Chip
                               size="small"
-                              label={`${item.growth_percent.toFixed(1)}%`}
+                              label={formatPercent(item.growth_percent)}
                               color={item.growth_percent > 0 ? 'success' : 'error'}
                             />
                           </Box>
@@ -1000,6 +1011,19 @@ const Reports: React.FC = () => {
               </Paper>
             </Grid>
           </>
+        )}
+
+        {/* Marcas: la dimension que un minimercado necesita y que la pestana de
+            categorias no responde. Usa el mismo rango de fechas y el mismo
+            filtro de modo DIAN que el resto de la pagina. */}
+        {selectedTab === 5 && (
+          <Grid item xs={12}>
+            <InformePorMarcas
+              desde={format(dateRange.start, 'yyyy-MM-dd')}
+              hasta={format(dateRange.end, 'yyyy-MM-dd')}
+              onlyElectronic={isDIANMode}
+            />
+          </Grid>
         )}
       </Grid>
       )}

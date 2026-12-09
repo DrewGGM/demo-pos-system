@@ -17,13 +17,11 @@ import {
   Radio,
   InputAdornment,
   Alert,
-  Chip,
   List,
   ListItem,
   ListItemText,
   ListItemSecondaryAction,
   IconButton,
-  Collapse,
 } from '@mui/material';
 import {
   Payment as PaymentIcon,
@@ -32,7 +30,6 @@ import {
   QrCode as QRIcon,
   Delete as DeleteIcon,
   Receipt as ReceiptIcon,
-  Email as EmailIcon,
   CameraAlt as CameraIcon,
   FileUpload as UploadIcon,
   Close as CloseIcon,
@@ -44,6 +41,7 @@ import { wailsBoldService } from '../../services/wailsBoldService';
 import { models } from '../../../wailsjs/go/models';
 import { useWebSocket } from '../../hooks/useWebSocket';
 
+import { formatMoney } from '../../utils/money';
 interface PaymentDialogProps {
   open: boolean;
   onClose: () => void;
@@ -304,7 +302,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
       cashChange = paymentAmount - remainingBalance;
       const cashReceived = paymentAmount;
       paymentAmount = remainingBalance;
-      setError(`Efectivo recibido: $${cashReceived.toLocaleString('es-CO')} → Cambio a dar: $${cashChange.toLocaleString('es-CO')}`);
+      setError(`Efectivo recibido: ${formatMoney(cashReceived)} → Cambio a dar: ${formatMoney(cashChange)}`);
     } else if (paymentAmount > remainingBalance) {
       paymentAmount = remainingBalance;
     }
@@ -542,7 +540,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     const totalPaid = paymentLines.reduce((sum, line) => sum + line.amount, 0);
 
     if (totalPaid < total) {
-      setError(`Falta por pagar: $${(total - totalPaid).toLocaleString('es-CO')}`);
+      setError(`Falta por pagar: ${formatMoney(total - totalPaid)}`);
       return;
     }
 
@@ -598,7 +596,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           <Typography variant="h6">Procesar Pago</Typography>
           <Box sx={{ flex: 1 }} />
           <Typography variant="h5" color="primary">
-            Total: ${total.toLocaleString('es-CO')}
+            Total: {formatMoney(total)}
           </Typography>
         </Box>
       </DialogTitle>
@@ -804,7 +802,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                   />
                   <ListItemSecondaryAction>
                     <Typography variant="subtitle1" sx={{ mr: 1, display: 'inline' }}>
-                      ${line.amount.toLocaleString('es-CO')}
+                      {formatMoney(line.amount)}
                     </Typography>
                     <IconButton
                       edge="end"
@@ -823,20 +821,20 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                 <Typography>Total a Pagar:</Typography>
                 <Typography fontWeight="bold">
-                  ${total.toLocaleString('es-CO')}
+                  {formatMoney(total)}
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                 <Typography>Total Pagado:</Typography>
                 <Typography fontWeight="bold" color={isComplete ? 'success.main' : 'text.primary'}>
-                  ${totalPaid.toLocaleString('es-CO')}
+                  {formatMoney(totalPaid)}
                 </Typography>
               </Box>
               {remaining > 0 && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography color="error">Por Pagar:</Typography>
                   <Typography fontWeight="bold" color="error">
-                    ${remaining.toLocaleString('es-CO')}
+                    {formatMoney(remaining)}
                   </Typography>
                 </Box>
               )}
@@ -844,7 +842,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography color="success.main">Cambio:</Typography>
                   <Typography variant="h6" color="success.main">
-                    ${change.toLocaleString('es-CO')}
+                    {formatMoney(change)}
                   </Typography>
                 </Box>
               )}

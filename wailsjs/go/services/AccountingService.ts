@@ -1,5 +1,6 @@
-// Mock AccountingService for demo build. Returns sample data so the UI is explorable
-// without a real backend. All mutations are no-ops.
+// Contabilidad de la demo: plan de cuentas de ejemplo, un asiento por dia de
+// ventas, los asientos manuales que se creen, y el mayor y los estados
+// financieros calculados a partir de todos ellos.
 
 const sampleAccounts = [
   { id: 1, code: '1', name: 'ACTIVO', class: 1, nature: 'D', level: 1, is_active: true, is_system: true },
@@ -9,7 +10,7 @@ const sampleAccounts = [
   { id: 5, code: '1110', name: 'Bancos', class: 1, nature: 'D', level: 3, is_active: true, is_system: true },
   { id: 6, code: '111005', name: 'Banco Nacional', class: 1, nature: 'D', level: 4, is_active: true, is_system: true },
   { id: 7, code: '14', name: 'INVENTARIOS', class: 1, nature: 'D', level: 2, is_active: true, is_system: true },
-  { id: 8, code: '1435', name: 'Mercancias no fabricadas', class: 1, nature: 'D', level: 3, is_active: true, is_system: true },
+  { id: 8, code: '1435', name: 'Mercancías no fabricadas', class: 1, nature: 'D', level: 3, is_active: true, is_system: true },
   { id: 9, code: '2', name: 'PASIVO', class: 2, nature: 'A', level: 1, is_active: true, is_system: true },
   { id: 10, code: '22', name: 'PROVEEDORES', class: 2, nature: 'A', level: 2, is_active: true, is_system: true },
   { id: 11, code: '2205', name: 'Nacionales', class: 2, nature: 'A', level: 3, is_active: true, is_system: true },
@@ -20,11 +21,11 @@ const sampleAccounts = [
   { id: 16, code: '41', name: 'OPERACIONALES', class: 4, nature: 'A', level: 2, is_active: true, is_system: true },
   { id: 17, code: '4135', name: 'Comercio al por menor', class: 4, nature: 'A', level: 3, is_active: true, is_system: true },
   { id: 18, code: '5', name: 'GASTOS', class: 5, nature: 'D', level: 1, is_active: true, is_system: true },
-  { id: 19, code: '51', name: 'OPERACIONALES DE ADMINISTRACION', class: 5, nature: 'D', level: 2, is_active: true, is_system: true },
+  { id: 19, code: '51', name: 'OPERACIONALES DE ADMINISTRACIÓN', class: 5, nature: 'D', level: 2, is_active: true, is_system: true },
   { id: 20, code: '5120', name: 'Arrendamientos', class: 5, nature: 'D', level: 3, is_active: true, is_system: true },
   { id: 21, code: '5135', name: 'Servicios', class: 5, nature: 'D', level: 3, is_active: true, is_system: true },
   { id: 22, code: '6', name: 'COSTO DE VENTAS', class: 6, nature: 'D', level: 1, is_active: true, is_system: true },
-  { id: 23, code: '61', name: 'COSTO DE VENTAS Y PRESTACION DE SERVICIOS', class: 6, nature: 'D', level: 2, is_active: true, is_system: true },
+  { id: 23, code: '61', name: 'COSTO DE VENTAS Y PRESTACIÓN DE SERVICIOS', class: 6, nature: 'D', level: 2, is_active: true, is_system: true },
   { id: 24, code: '6135', name: 'Comercio al por menor', class: 6, nature: 'D', level: 3, is_active: true, is_system: true },
 ];
 
@@ -35,7 +36,7 @@ const sampleEntries = [
     total_debit: 850000, total_credit: 850000,
     lines: [
       { id: 1, entry_id: 1, account_id: 4, account: sampleAccounts[3], debit: 850000, credit: 0, notes: 'Efectivo' },
-      { id: 2, entry_id: 1, account_id: 17, account: sampleAccounts[16], debit: 0, credit: 850000, notes: 'Ventas del dia' },
+      { id: 2, entry_id: 1, account_id: 17, account: sampleAccounts[16], debit: 0, credit: 850000, notes: 'Ventas del día' },
     ],
     created_at: '2026-04-01T22:00:00Z',
   },
@@ -52,8 +53,8 @@ const sampleEntries = [
 ];
 
 const sampleProviders = [
-  { id: 1, name: 'Carnes Premium SAS', nit: '900123456-7', person_type: 'Juridica', phone: '3201234567', product_type: 'Carnes', balance: 450000 },
-  { id: 2, name: 'Juan Perez', nit: '1234567890', person_type: 'Natural', phone: '3105551234', product_type: 'Verduras', balance: 120000 },
+  { id: 1, name: 'Carnes Premium SAS', nit: '900123456-7', person_type: 'juridica', phone: '3201234567', product_type: 'Carnes', balance: 450000 },
+  { id: 2, name: 'Juan Pérez', nit: '1234567890', person_type: 'natural', phone: '3105551234', product_type: 'Verduras', balance: 120000 },
 ];
 
 // Helpers para construir entries derivadas de las ventas reales del demo.
@@ -87,6 +88,7 @@ function buildEntriesFromSales(start?: string, end?: string): any[] {
   } catch {}
   const byDay = new Map<string, number>();
   for (const s of sales) {
+    if (s.status === 'refunded') continue;
     const day = localDay(s.created_at);
     if (!day) continue;
     if (start && day < start) continue;
@@ -198,52 +200,99 @@ export async function VoidEntry(id: number, _ctx?: any) {
   }
 }
 
-// Ledger
-export async function GetLedger(_year: number, _month: number) {
-  return sampleAccounts.filter(a => a.level >= 3).map(a => ({
-    account_code: a.code,
-    account_name: a.name,
-    nature: a.nature,
-    open_balance: 0,
-    total_debit: a.class === 1 ? 850000 : a.class === 5 ? 1500000 : 0,
-    total_credit: a.class === 4 ? 850000 : a.class === 1 ? 1500000 : 0,
-    close_balance: a.class === 1 ? -650000 : a.class === 4 ? 850000 : a.class === 5 ? 1500000 : 0,
-  }));
+// Libro mayor y estados financieros: salen de los mismos asientos que muestra
+// el Libro Diario (los de ejemplo, uno por dia de ventas y los manuales).
+// Antes eran cifras fijas que no cuadraban entre si ni cambiaban al vender.
+function asientosVigentes(): any[] {
+  return [...sampleEntries, ...buildEntriesFromSales(), ...loadStoredEntries()]
+    .filter((e: any) => e.status !== 'voided');
 }
 
-// Financial Statements
-export async function GetBalanceSheet(_date: string) {
-  return {
-    type: 'balance_sheet',
-    date: _date,
-    total: 0,
-    sections: [
-      { name: 'ACTIVO', accounts: [{ code: '1105', name: 'Caja', balance: -650000 }], subtotal: -650000 },
-      { name: 'PASIVO', accounts: [], subtotal: 0 },
-      { name: 'PATRIMONIO', accounts: [{ code: '3605', name: 'Utilidad del ejercicio', balance: -650000 }], subtotal: -650000 },
-    ],
-  };
+/** Debitos y creditos por cuenta de los asientos con fecha en [desde, hasta]. */
+function movimientosPorCuenta(desde?: string, hasta?: string): Map<number, { debito: number; credito: number }> {
+  const porCuenta = new Map<number, { debito: number; credito: number }>();
+  for (const e of asientosVigentes()) {
+    if (desde && e.date < desde) continue;
+    if (hasta && e.date > hasta) continue;
+    for (const l of e.lines || []) {
+      const m = porCuenta.get(l.account_id) || { debito: 0, credito: 0 };
+      m.debito += l.debit || 0;
+      m.credito += l.credit || 0;
+      porCuenta.set(l.account_id, m);
+    }
+  }
+  return porCuenta;
 }
 
-export async function GetIncomeStatement(_start: string, _end: string) {
+function saldo(cuenta: any, m?: { debito: number; credito: number }): number {
+  if (!m) return 0;
+  return cuenta.nature === 'D' ? m.debito - m.credito : m.credito - m.debito;
+}
+
+const cuentasConMovimiento = () => sampleAccounts.filter(a => a.level >= 3);
+
+export async function GetLedger(year: number, month: number) {
+  const mm = String(month).padStart(2, '0');
+  const desde = `${year}-${mm}-01`;
+  const hasta = `${year}-${mm}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
+  const antes = movimientosPorCuenta(undefined, `${year}-${mm}-00`);
+  const delMes = movimientosPorCuenta(desde, hasta);
+  return cuentasConMovimiento()
+    .filter(a => antes.has(a.id) || delMes.has(a.id))
+    .map(a => {
+      const inicial = saldo(a, antes.get(a.id));
+      const mov = delMes.get(a.id) || { debito: 0, credito: 0 };
+      return {
+        account_code: a.code,
+        account_name: a.name,
+        nature: a.nature,
+        open_balance: inicial,
+        total_debit: mov.debito,
+        total_credit: mov.credito,
+        close_balance: inicial + saldo(a, mov),
+      };
+    });
+}
+
+function seccion(nombre: string, clases: number[], m: Map<number, { debito: number; credito: number }>) {
+  const accounts = cuentasConMovimiento()
+    .filter(a => clases.includes(a.class) && m.has(a.id))
+    .map(a => ({ code: a.code, name: a.name, balance: saldo(a, m.get(a.id)) }));
+  return { name: nombre, accounts, subtotal: accounts.reduce((s, a) => s + a.balance, 0) };
+}
+
+export async function GetBalanceSheet(date: string) {
+  const m = movimientosPorCuenta(undefined, date);
+  const activo = seccion('ACTIVO', [1], m);
+  const pasivo = seccion('PASIVO', [2], m);
+  const patrimonio = seccion('PATRIMONIO', [3], m);
+  // El resultado del ejercicio todavia no cerrado entra al patrimonio.
+  const utilidad = seccion('', [4], m).subtotal - seccion('', [5, 6], m).subtotal;
+  patrimonio.accounts.push({ code: '3605', name: 'Utilidad del ejercicio', balance: utilidad });
+  patrimonio.subtotal += utilidad;
+  return { type: 'balance_sheet', date, total: activo.subtotal, sections: [activo, pasivo, patrimonio] };
+}
+
+export async function GetIncomeStatement(start: string, end: string) {
+  const m = movimientosPorCuenta(start, end);
+  const ingresos = seccion('INGRESOS', [4], m);
+  const costos = seccion('COSTOS DE VENTAS', [6], m);
+  const gastos = seccion('GASTOS', [5], m);
   return {
     type: 'income_statement',
-    date: _end,
-    total: -650000,
-    sections: [
-      { name: 'INGRESOS', accounts: [{ code: '4135', name: 'Comercio al por menor', balance: 850000 }], subtotal: 850000 },
-      { name: 'GASTOS', accounts: [{ code: '5120', name: 'Arrendamientos', balance: 1500000 }], subtotal: 1500000 },
-    ],
+    date: end,
+    total: ingresos.subtotal - costos.subtotal - gastos.subtotal,
+    sections: [ingresos, costos, gastos],
   };
 }
 
 export async function GetFinancialNotes(_year: number) {
   return [
-    { id: 1, year: _year, note_number: 1, title: 'Informacion general de la empresa', content: 'Restaurante demostrativo, NIIF Grupo 3.' },
-    { id: 2, year: _year, note_number: 2, title: 'Politicas contables', content: 'Base de acumulacion, moneda COP.' },
+    { id: 1, year: _year, note_number: 1, title: 'Información general de la empresa', content: 'Restaurante demostrativo, NIIF Grupo 3.' },
+    { id: 2, year: _year, note_number: 2, title: 'Políticas contables', content: 'Base de acumulación, moneda COP.' },
     { id: 3, year: _year, note_number: 3, title: 'Efectivo y equivalentes', content: 'Caja y bancos.' },
-    { id: 4, year: _year, note_number: 4, title: 'Ingresos operacionales', content: 'Ventas al publico en general.' },
-    { id: 5, year: _year, note_number: 5, title: 'Gastos operacionales', content: 'Arriendo, servicios publicos, personal.' },
+    { id: 4, year: _year, note_number: 4, title: 'Ingresos operacionales', content: 'Ventas al público en general.' },
+    { id: 5, year: _year, note_number: 5, title: 'Gastos operacionales', content: 'Arriendo, servicios públicos, personal.' },
   ];
 }
 
@@ -276,11 +325,12 @@ export async function CreateProvider(p: any) { return { ...p, id: Date.now() }; 
 export async function UpdateProvider(p: any) { return p; }
 export async function DeleteProvider(_id: number) {}
 
-// Exports (no-op in demo)
-export async function ExportLibroDiarioPDF(_start: string, _end: string) { return 'demo.pdf'; }
-export async function ExportLibroMayorPDF(_year: number, _month: number) { return 'demo.pdf'; }
-export async function ExportBalanceSheetPDF(_date: string) { return 'demo.pdf'; }
-export async function ExportIncomeStatementPDF(_start: string, _end: string) { return 'demo.pdf'; }
-export async function ExportNotesPDF(_year: number) { return 'demo.pdf'; }
-export async function ExportAccountingCSV(_year: number) { return 'demo.csv'; }
+// Los PDF y el CSV contables los genera la app de escritorio.
+const SIN_EXPORTAR = 'en la demo no se generan archivos contables; en LyrooPOS sale el PDF o el CSV.';
+export async function ExportLibroDiarioPDF(_start: string, _end: string): Promise<string> { throw new Error(SIN_EXPORTAR); }
+export async function ExportLibroMayorPDF(_year: number, _month: number): Promise<string> { throw new Error(SIN_EXPORTAR); }
+export async function ExportBalanceSheetPDF(_date: string): Promise<string> { throw new Error(SIN_EXPORTAR); }
+export async function ExportIncomeStatementPDF(_start: string, _end: string): Promise<string> { throw new Error(SIN_EXPORTAR); }
+export async function ExportNotesPDF(_year: number): Promise<string> { throw new Error(SIN_EXPORTAR); }
+export async function ExportAccountingCSV(_year: number): Promise<string> { throw new Error(SIN_EXPORTAR); }
 export async function OpenPDF(_path: string) {}

@@ -20,7 +20,6 @@ import {
   CloudSync as CloudSyncIcon,
   Wifi as WifiIcon,
   ViewModule as ViewModuleIcon,
-  Storage as StorageIcon,
   Smartphone as SmartphoneIcon,
   Notifications as NotificationsIcon,
   SmartToy as SmartToyIcon,
@@ -277,7 +276,7 @@ export const defaultAppModules: AppModuleConfig[] = [
   {
     id: 'shifts',
     name: 'Autoservicio (Turnos)',
-    description: 'Cola visual de pedidos con número de turno grande. Activá para flujos de mostrador / kiosko con tickets de turno.',
+    description: 'Cola visual de pedidos con número de turno grande. Actívalo para atender en mostrador o kiosco con fichas de turno.',
     icon: <TicketIcon />,
     enabled: false,
     backendKey: 'enable_shifts_module',

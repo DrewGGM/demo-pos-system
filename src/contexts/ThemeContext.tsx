@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import { createTheme, ThemeProvider as MuiThemeProvider, Theme } from '@mui/material/styles';
 import { CssBaseline } from '@mui/material';
+import { esES } from '@mui/material/locale';
+import { esES as dataGridEsES } from '@mui/x-data-grid/locales';
+import { esES as pickersEsES } from '@mui/x-date-pickers/locales';
 import { wailsConfigService } from '../services/wailsConfigService';
 
 export type ThemeMode = 'light' | 'dark';
@@ -333,14 +336,14 @@ function buildTheme(settings: ThemeSettings): Theme {
         },
       },
     } as any,
-  });
+  }, esES, dataGridEsES, pickersEsES);
 }
 
 // Backend UITheme ↔ frontend ThemeSettings
 function fromBackend(theme: any): ThemeSettings {
   return {
     mode: (theme.mode === 'dark' || theme.dark_mode) ? 'dark' : 'light',
-    presetId: theme.preset_id || 'blue',
+    presetId: theme.preset_id || DEFAULT_SETTINGS.presetId,
     customPrimary: theme.custom_primary || undefined,
     customSecondary: theme.custom_secondary || undefined,
     borderRadius: theme.border_radius || 8,

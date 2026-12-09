@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Box,
-  Grid,
   Paper,
   Typography,
   Button,
@@ -18,7 +17,6 @@ import {
   TableHead,
   TableRow,
   Chip,
-  Fab,
   FormControl,
   InputLabel,
   Select,
@@ -26,8 +24,6 @@ import {
   Switch,
   FormControlLabel,
   InputAdornment,
-  Card,
-  CardContent,
   Alert,
 } from '@mui/material';
 import {
@@ -37,7 +33,6 @@ import {
   Search as SearchIcon,
   Inventory as InventoryIcon,
   Warning as WarningIcon,
-  Refresh as RefreshIcon,
   History as HistoryIcon,
   TrendingUp as TrendingUpIcon,
   TrendingDown as TrendingDownIcon,
@@ -49,6 +44,14 @@ import { useAuth } from '../../hooks';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import PageHeader from '../../components/PageHeader';
 
+import { formatQuantity } from '../../utils/money';
+
+const TIPO_DE_MOVIMIENTO: Record<string, string> = {
+  purchase: 'Compra',
+  sale: 'Venta',
+  adjustment: 'Ajuste',
+  loss: 'Pérdida',
+};
 const UNIT_OPTIONS = [
   { value: 'unidades', label: 'Unidades' },
   { value: 'kg', label: 'Kilogramos (kg)' },
@@ -356,10 +359,10 @@ const Ingredients: React.FC = () => {
                       color={status.color}
                       fontWeight="bold"
                     >
-                      {ingredient.stock.toFixed(2)}
+                      {formatQuantity(ingredient.stock)}
                     </Typography>
                   </TableCell>
-                  <TableCell align="right">{ingredient.min_stock.toFixed(2)}</TableCell>
+                  <TableCell align="right">{formatQuantity(ingredient.min_stock)}</TableCell>
                   <TableCell>
                     <Chip
                       label={status.label}
@@ -502,7 +505,7 @@ const Ingredients: React.FC = () => {
         <DialogContent>
           <Box sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert severity="info">
-              Stock actual: <strong>{selectedIngredient?.stock.toFixed(2)} {selectedIngredient?.unit}</strong>
+              Stock actual: <strong>{formatQuantity(selectedIngredient?.stock)} {selectedIngredient?.unit}</strong>
             </Alert>
             <TextField
               label="Cantidad"
@@ -528,7 +531,7 @@ const Ingredients: React.FC = () => {
             />
             {stockAdjustment.quantity !== 0 && selectedIngredient && (
               <Alert severity="success">
-                Nuevo stock: <strong>{(selectedIngredient.stock + stockAdjustment.quantity).toFixed(2)} {selectedIngredient.unit}</strong>
+                Nuevo stock: <strong>{formatQuantity(selectedIngredient.stock + stockAdjustment.quantity)} {selectedIngredient.unit}</strong>
               </Alert>
             )}
           </Box>
@@ -566,7 +569,7 @@ const Ingredients: React.FC = () => {
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={movement.type}
+                        label={TIPO_DE_MOVIMIENTO[movement.type] || movement.type}
                         size="small"
                         color={
                           movement.type === 'purchase' ? 'success' :
@@ -588,12 +591,12 @@ const Ingredients: React.FC = () => {
                           fontWeight="bold"
                           sx={{ ml: 0.5 }}
                         >
-                          {movement.quantity > 0 ? '+' : ''}{movement.quantity.toFixed(2)}
+                          {movement.quantity > 0 ? '+' : ''}{formatQuantity(movement.quantity)}
                         </Typography>
                       </Box>
                     </TableCell>
-                    <TableCell align="right">{movement.previous_qty.toFixed(2)}</TableCell>
-                    <TableCell align="right">{movement.new_qty.toFixed(2)}</TableCell>
+                    <TableCell align="right">{formatQuantity(movement.previous_qty)}</TableCell>
+                    <TableCell align="right">{formatQuantity(movement.new_qty)}</TableCell>
                     <TableCell>{movement.reference || '-'}</TableCell>
                   </TableRow>
                 ))}

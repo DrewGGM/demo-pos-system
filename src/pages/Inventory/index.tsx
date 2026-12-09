@@ -24,8 +24,6 @@ import {
   MenuItem,
   Card,
   CardContent,
-  Tabs,
-  Tab,
   Stack,
   Tooltip,
   Alert,
@@ -39,7 +37,6 @@ import {
   Search as SearchIcon,
   TrendingDown as TrendingDownIcon,
   Warning as WarningIcon,
-  CheckCircle as CheckCircleIcon,
   Edit as EditIcon,
 } from '@mui/icons-material';
 import { wailsProductService } from '../../services/wailsProductService';
@@ -47,6 +44,7 @@ import { GetInventoryMovements } from '../../../wailsjs/go/services/ProductServi
 import { Product, InventoryMovement } from '../../types/models';
 import { toast } from 'react-toastify';
 
+import { formatMoney } from '../../utils/money';
 interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -288,7 +286,7 @@ const InventoryManagement: React.FC = () => {
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <WarningIcon />
-                <Typography color="text.secondary" gutterBottom>
+                <Typography color="inherit" gutterBottom>
                   Stock Bajo
                 </Typography>
               </Box>
@@ -304,7 +302,7 @@ const InventoryManagement: React.FC = () => {
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <TrendingDownIcon />
-                <Typography color="text.secondary" gutterBottom>
+                <Typography color="inherit" gutterBottom>
                   Agotados
                 </Typography>
               </Box>
@@ -318,11 +316,11 @@ const InventoryManagement: React.FC = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Card sx={{ bgcolor: 'success.light' }}>
             <CardContent>
-              <Typography color="text.secondary" gutterBottom>
+              <Typography color="inherit" gutterBottom>
                 Valor Total
               </Typography>
               <Typography variant="h4">
-                ${stats.total_value.toLocaleString()}
+                {formatMoney(stats.total_value)}
               </Typography>
               <Typography variant="caption">
                 Inventario valorizado
@@ -423,7 +421,7 @@ const InventoryManagement: React.FC = () => {
                     </TableCell>
                     <TableCell align="center">
                       <Typography variant="body2">
-                        {product.track_inventory === false ? '-' : `$${inventoryValue.toLocaleString()}`}
+                        {product.track_inventory === false ? '-' : formatMoney(inventoryValue)}
                       </Typography>
                     </TableCell>
                     <TableCell align="center">

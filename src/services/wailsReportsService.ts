@@ -1,4 +1,4 @@
-import { getAll } from './mockBackend';
+import { getAll, localDateKey } from './mockBackend';
 
 export interface SalesReport {
   period: string;
@@ -76,16 +76,37 @@ export interface EmployeePerformance {
   total_items: number;
 }
 
-// Convierte un ISO string a "YYYY-MM-DD" en local time (no UTC) para que las
-// ventas de hoy aparezcan en el rango "hoy" sin importar la zona horaria.
-function localDateKey(iso: string | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+/** Ventas de una marca frente al periodo anterior. */
+export interface BrandSalesComparison {
+  brand: string;
+  current_sales: number;
+  previous_sales: number;
+  growth_percent: number;
+  units: number;
+}
+
+export interface ProductoVendidoFila {
+  product_id: number;
+  nombre: string;
+  marca: string;
+  categoria: string;
+  unidades: number;
+  total_venta: number;
+}
+
+export interface ProductosVendidosReport {
+  filas: ProductoVendidoFila[];
+  total_unidades: number;
+  total_venta: number;
+  productos_distintos: number;
+  truncado: boolean;
+}
+
+/** Corre una fecha "AAAA-MM-DD" N dias, en horario LOCAL. */
+function desplazarDias(iso: string, dias: number): string {
+  const [a, m, d] = iso.split('-').map(Number);
+  const fecha = new Date(a, m - 1, d + dias);
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
 }
 
 function filterSales(sales: any[], startDate: string, endDate: string, onlyElectronic: boolean) {
@@ -118,13 +139,26 @@ function buildPaymentBreakdown(filtered: any[]): { [key: string]: number } {
   return breakdown;
 }
 
+/**
+ * Renglones de una venta. La venta de la demo guarda sus items dentro de
+ * `order.items` (processSale incrusta la orden completa), no en `sale.items`:
+ * leer solo `sale.items` dejaba en cero los productos mas vendidos, el
+ * comparativo por categoria y el desempeno por empleado, aunque el total
+ * vendido saliera bien.
+ */
+function renglonesDe(sale: any): any[] {
+  if (Array.isArray(sale?.order?.items)) return sale.order.items;
+  if (Array.isArray(sale?.items)) return sale.items;
+  return [];
+}
+
 function buildTopProducts(filtered: any[]): ProductSalesData[] {
   const productsCatalog = getAll<any>('products');
   const productById = new Map<number, any>(productsCatalog.map((p: any) => [p.id, p]));
   const agg = new Map<number, { name: string; qty: number; total: number }>();
   let grandTotal = 0;
   for (const sale of filtered) {
-    const items: any[] = Array.isArray(sale.items) ? sale.items : [];
+    const items: any[] = renglonesDe(sale);
     for (const item of items) {
       const pid = item.product_id || item.product?.id;
       if (!pid) continue;
@@ -302,7 +336,7 @@ export const wailsReportsService = {
       const sales = filterSales(getAll<any>('sales'), range.start, range.end, onlyElectronic);
       const agg = new Map<number, number>();
       for (const sale of sales) {
-        const items: any[] = Array.isArray(sale.items) ? sale.items : [];
+        const items: any[] = renglonesDe(sale);
         for (const it of items) {
           const pid = it.product_id || it.product?.id;
           if (!pid) continue;
@@ -399,7 +433,7 @@ export const wailsReportsService = {
       const eid = sale.employee_id || sale.cashier_id;
       if (!eid) continue;
       const name = sale.employee?.name || employeeById.get(eid)?.name || `Empleado #${eid}`;
-      const items: any[] = Array.isArray(sale.items) ? sale.items : [];
+      const items: any[] = renglonesDe(sale);
       const itemQty = items.reduce((s, it) => s + (it.quantity || 0), 0);
       const entry = agg.get(eid) || { name, total: 0, count: 0, items: 0 };
       entry.total += sale.total || 0;
@@ -484,6 +518,136 @@ export const wailsReportsService = {
 
   async exportSalesReportJSON(report: SalesReport): Promise<Uint8Array | null> {
     return new TextEncoder().encode(JSON.stringify(report, null, 2));
+  },
+
+  /**
+   * Ventas agrupadas por MARCA, contra el periodo inmediatamente anterior de
+   * la misma duracion. Espeja `ReportsService.GetSalesByBrand` del backend.
+   *
+   * Marca y categoria son dimensiones ortogonales: el informe por categoria
+   * responde "cuanto vendi de Bebidas"; este responde "cuanto vendi de
+   * Postobon", que es lo que hace falta para negociar con el proveedor.
+   *
+   * Los productos SIN marca se agrupan en "(sin marca)" en vez de omitirse: en
+   * un catalogo real son casi la mitad, y esconderlos dejaria los totales de
+   * este informe sin cuadrar con los de ventas.
+   */
+  async getSalesByBrand(startDate: string, endDate: string, onlyElectronic: boolean = false): Promise<BrandSalesComparison[]> {
+    const dias = Math.max(1, Math.round(
+      (new Date(endDate).getTime() - new Date(startDate).getTime()) / 86400000
+    ));
+    const anteriorHasta = desplazarDias(startDate, -1);
+    const anteriorDesde = desplazarDias(startDate, -dias);
+
+    const agrupar = (desde: string, hasta: string) => {
+      const productos = getAll<any>('products');
+      const marcaPorId = new Map<number, string>(
+        productos.map((p: any) => [p.id, (p.brand || '').trim() || '(sin marca)'])
+      );
+      const acumulado = new Map<string, { total: number; unidades: number }>();
+      // Las ventas devueltas no cuentan como ingreso.
+      const ventas = filterSales(getAll<any>('sales'), desde, hasta, onlyElectronic)
+        .filter((v: any) => v.status !== 'refunded');
+      for (const venta of ventas) {
+        for (const renglon of renglonesDe(venta)) {
+          const marca = marcaPorId.get(renglon.product_id);
+          if (!marca) continue;
+          const acc = acumulado.get(marca) || { total: 0, unidades: 0 };
+          acc.total += renglon.subtotal ?? (renglon.unit_price || 0) * (renglon.quantity || 0);
+          acc.unidades += renglon.quantity || 0;
+          acumulado.set(marca, acc);
+        }
+      }
+      return acumulado;
+    };
+
+    const actual = agrupar(startDate, endDate);
+    const previo = agrupar(anteriorDesde, anteriorHasta);
+
+    return Array.from(actual.entries())
+      .map(([brand, v]) => {
+        const antes = previo.get(brand)?.total || 0;
+        return {
+          brand,
+          current_sales: v.total,
+          previous_sales: antes,
+          // Sin periodo anterior no hay crecimiento que calcular: 0, no infinito.
+          growth_percent: antes > 0 ? ((v.total - antes) / antes) * 100 : 0,
+          units: Math.round(v.unidades * 1000) / 1000,
+        };
+      })
+      .sort((a, b) => b.current_sales - a.current_sales);
+  },
+
+  /**
+   * Detalle de productos vendidos, cruzando marca, categoria y texto libre.
+   * Es la mitad de abajo del informe por marcas: elegida una marca, que
+   * productos suyos se movieron.
+   */
+  async getProductosVendidos(filtro: {
+    desde: string; hasta: string; categoria_id?: number; marca?: string;
+    buscar?: string; only_electronic?: boolean; limite?: number;
+  }): Promise<ProductosVendidosReport> {
+    const limite = filtro.limite && filtro.limite > 0 ? filtro.limite : 200;
+    const productos = getAll<any>('products');
+    const porId = new Map<number, any>(productos.map((p: any) => [p.id, p]));
+    const categorias = getAll<any>('categories');
+    const nombreCategoria = new Map<number, string>(categorias.map((c: any) => [c.id, c.name]));
+
+    const ventas = filterSales(getAll<any>('sales'), filtro.desde, filtro.hasta, !!filtro.only_electronic)
+      .filter((v: any) => v.status !== 'refunded');
+
+    const acumulado = new Map<number, { nombre: string; marca: string; categoria: string; unidades: number; total: number }>();
+    for (const venta of ventas) {
+      for (const renglon of renglonesDe(venta)) {
+        const producto = porId.get(renglon.product_id);
+        if (!producto) continue;
+
+        const marcaProducto = (producto.brand || '').trim();
+        if (filtro.marca) {
+          // "(sin marca)" es un filtro legitimo: el operador quiere ver
+          // justamente lo que le falta por etiquetar.
+          const buscada = filtro.marca === '(sin marca)' ? '' : filtro.marca;
+          if (marcaProducto !== buscada) continue;
+        }
+        if (filtro.categoria_id && producto.category_id !== filtro.categoria_id) continue;
+        if (filtro.buscar) {
+          const aguja = filtro.buscar.toLowerCase();
+          const pajar = `${producto.name} ${marcaProducto} ${producto.barcode || ''}`.toLowerCase();
+          if (!pajar.includes(aguja)) continue;
+        }
+
+        const acc = acumulado.get(producto.id) || {
+          nombre: producto.name,
+          marca: marcaProducto || '(sin marca)',
+          categoria: nombreCategoria.get(producto.category_id) || '',
+          unidades: 0,
+          total: 0,
+        };
+        acc.unidades += renglon.quantity || 0;
+        acc.total += renglon.subtotal ?? (renglon.unit_price || 0) * (renglon.quantity || 0);
+        acumulado.set(producto.id, acc);
+      }
+    }
+
+    const todas = Array.from(acumulado.entries())
+      .map(([product_id, v]) => ({
+        product_id,
+        nombre: v.nombre,
+        marca: v.marca,
+        categoria: v.categoria,
+        unidades: Math.round(v.unidades * 1000) / 1000,
+        total_venta: v.total,
+      }))
+      .sort((a, b) => b.total_venta - a.total_venta);
+
+    return {
+      filas: todas.slice(0, limite),
+      total_unidades: Math.round(todas.reduce((n, f) => n + f.unidades, 0) * 1000) / 1000,
+      total_venta: todas.reduce((n, f) => n + f.total_venta, 0),
+      productos_distintos: todas.length,
+      truncado: todas.length > limite,
+    };
   },
 
   async getDashboardStats(): Promise<any> {

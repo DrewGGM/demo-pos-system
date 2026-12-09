@@ -51,6 +51,7 @@ import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import PreCloseChecksDialog from '../../components/cash/PreCloseChecksDialog';
 
+import { formatMoney } from '../../utils/money';
 interface CashRegisterStatus {
   id: number;
   opening_amount: number;
@@ -154,6 +155,7 @@ const CashRegister: React.FC = () => {
           let salesSummaryForDisplay = { by_payment_method: {} as { [key: string]: number }, total: 0, count: 0 };
           let serviceChargeByPayment: { [key: string]: number } = {};
           let totalServiceCharge = 0;
+          let resumenCargado = false;
 
           try {
             // Use optimized backend endpoint that uses SQL aggregation
@@ -173,8 +175,17 @@ const CashRegister: React.FC = () => {
             // Service charge data
             serviceChargeByPayment = summary.service_charge_by_payment || {};
             totalServiceCharge = summary.total_service_charge || 0;
+            resumenCargado = true;
           } catch (e) {
-            // Error loading sales summary - use empty defaults
+            // NO se sigue con ceros: con el resumen en cero las ventas del dia
+            // desaparecen del arqueo y el cajero ve un sobrante por el valor de
+            // todo lo vendido, diferencia que se le achaca a el.
+            console.error('[CashRegister] no se pudo cargar el resumen de ventas:', e);
+            toast.error(
+              'No se pudo cargar el resumen de ventas de la caja. El importe esperado ' +
+                'que se muestra puede no incluirlas: vuelve a abrir esta pantalla antes de cerrar.',
+              { autoClose: 15000 },
+            );
           }
 
           // Calculate expected amount based on DIAN mode
@@ -193,15 +204,23 @@ const CashRegister: React.FC = () => {
             (sum: number, amount) => sum + (amount as number), 0
           );
 
-          const calculatedExpectedAmount = isDIANMode
-            ? (register.opening_amount || 0) + salesAffectingCash + deposits - withdrawals
-            : register.expected_amount || register.opening_amount || 0;
+          // Sin resumen no se fabrica una cifra: se usa la del servicio, que la
+          // calcula recorriendo las ventas de la caja.
+          const calculatedExpectedAmount =
+            isDIANMode && resumenCargado
+              ? (register.opening_amount || 0) + salesAffectingCash + deposits - withdrawals
+              : register.expected_amount || register.opening_amount || 0;
 
           setRegisterStatus({
             id: register.id || 0,
             opening_amount: register.opening_amount || 0,
             closing_amount: register.closing_amount || 0,
-            current_amount: register.opening_amount || 0,  // Start with opening amount, user enters actual cash
+            // Cerrada, lo contado es lo que se tecleo al cerrar; abierta, todavia
+            // no hay recuento y la apertura hace de marcador.
+            current_amount:
+              register.status === 'closed'
+                ? register.closing_amount || 0
+                : register.opening_amount || 0,
             expected_amount: calculatedExpectedAmount,  // Use calculated amount in DIAN mode
             opened_at: new Date(register.opened_at),
             opened_by: user.name,
@@ -228,7 +247,20 @@ const CashRegister: React.FC = () => {
           if (register.expected_amount) {
             setClosingAmount(register.expected_amount.toString());
           }
+        } else {
+          // Sin caja abierta hay que BORRAR lo que hubiera.
+          //
+          // Al cerrar el turno esta funcion se vuelve a llamar y ya no encuentra
+          // caja; sin este `else` se quedaba el estado anterior en pantalla y la
+          // caja recien cerrada seguia anunciandose como ABIERTA, con su balance,
+          // sus movimientos y el boton rojo de cerrar otra vez. El aviso verde
+          // decia "Caja cerrada exitosamente" encima de una pantalla que decia lo
+          // contrario.
+          setRegisterStatus(null);
         }
+      } else {
+        // Ni siquiera hay caja asignada en el contexto: lo mismo.
+        setRegisterStatus(null);
       }
     } catch (error) {
       // Error loading cash register
@@ -248,10 +280,9 @@ const CashRegister: React.FC = () => {
       await openCashRegisterContext(Number(openingAmount), '');
       setOpenDialog(false);
       setOpeningAmount('');
-      // Espera un momento para que se actualice el contexto
-      setTimeout(() => {
-        loadRegisterStatus();
-      }, 100);
+      // El efecto que depende de cashRegisterId recarga el estado. La recarga
+      // que habia aqui corria con el cashRegisterId viejo (nulo) y dejaba la
+      // pantalla en "Caja Cerrada" con la caja ya abierta.
     } catch (error: any) {
       toast.error(error.message || 'Error al abrir la caja');
     }
@@ -332,7 +363,7 @@ const CashRegister: React.FC = () => {
   };
 
   const handleDeleteMovement = async (movement: CashMovement) => {
-    if (!(await confirm({ message: `¿Está seguro de eliminar este movimiento?\n\nTipo: ${movement.type === 'in' ? 'Entrada' : 'Salida'}\nMonto: $${movement.amount.toLocaleString('es-CO')}\nRazón: ${movement.reason || movement.description}`, variant: 'danger' }))) {
+    if (!(await confirm({ message: `¿Está seguro de eliminar este movimiento?\n\nTipo: ${movement.type === 'in' ? 'Entrada' : 'Salida'}\nMonto: ${formatMoney(movement.amount)}\nRazón: ${movement.reason || movement.description}`, variant: 'danger' }))) {
       return;
     }
 
@@ -354,7 +385,7 @@ const CashRegister: React.FC = () => {
       await wailsAuthService.printLastCashRegisterReport(user.id);
       toast.success('Reporte de cierre enviado a imprimir');
     } catch (error: any) {
-      toast.error(error?.message || 'Error al imprimir reporte');
+      toast.info(error?.message || 'Error al imprimir reporte');
     }
   };
 
@@ -365,7 +396,7 @@ const CashRegister: React.FC = () => {
         toast.success('Reporte de caja actual enviado a imprimir');
       }
     } catch (error: any) {
-      toast.error(error?.message || 'Error al imprimir reporte actual');
+      toast.info(error?.message || 'Error al imprimir reporte actual');
     }
   };
 
@@ -430,29 +461,44 @@ const CashRegister: React.FC = () => {
 
       toast.success('Reporte DIAN enviado a imprimir');
     } catch (error: any) {
-      toast.error(error?.message || 'Error al imprimir reporte DIAN');
+      toast.info(error?.message || 'Error al imprimir reporte DIAN');
     } finally {
       setPrintingDianReport(false);
     }
   };
 
   const formatCurrency = (amount: number) => {
-    return `$${amount.toLocaleString('es-CO')}`;
+    return formatMoney(amount);
+  };
+
+  /**
+   * Interpreta un "yyyy-MM-dd" como un dia LOCAL, no como medianoche UTC.
+   *
+   * `new Date('2026-08-22')` es medianoche UTC; al pintarlo con `format`, que
+   * usa la zona del equipo, en Colombia (UTC-5) sale 21/08/2026. El panel
+   * anunciaba "Periodo seleccionado: el dia de ayer" para el reporte de hoy, y
+   * los rangos semanal y personalizado se calculaban desde esa fecha corrida,
+   * asi que cerca del limite caian en la semana equivocada.
+   */
+  const diaLocal = (iso: string): Date => {
+    const [anio, mes, dia] = (iso || '').split('-').map(Number);
+    if (!anio || !mes || !dia) return new Date(iso);
+    return new Date(anio, mes - 1, dia);
   };
 
   // Helper function to get date range description
   const getDateRangeDescription = (): string => {
     switch (dianReportPeriod) {
       case 'daily':
-        return format(new Date(dianReportDate), 'dd/MM/yyyy');
+        return format(diaLocal(dianReportDate), 'dd/MM/yyyy');
       case 'weekly': {
-        const date = new Date(dianReportDate);
+        const date = diaLocal(dianReportDate);
         const weekStart = startOfWeek(date, { weekStartsOn: 1 }); // Monday
         const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
         return `${format(weekStart, 'dd/MM/yyyy')} - ${format(weekEnd, 'dd/MM/yyyy')}`;
       }
       case 'monthly': {
-        const date = new Date(`${selectedMonth}-01`);
+        const date = diaLocal(`${selectedMonth}-01`);
         const monthName = format(date, 'MMMM yyyy', { locale: es });
         // Capitalize first letter
         return monthName.charAt(0).toUpperCase() + monthName.slice(1);
@@ -460,7 +506,7 @@ const CashRegister: React.FC = () => {
       case 'yearly':
         return selectedYear;
       case 'custom':
-        return `${format(new Date(customStartDate), 'dd/MM/yyyy')} - ${format(new Date(customEndDate), 'dd/MM/yyyy')}`;
+        return `${format(diaLocal(customStartDate), 'dd/MM/yyyy')} - ${format(diaLocal(customEndDate), 'dd/MM/yyyy')}`;
       default:
         return '';
     }
@@ -599,19 +645,19 @@ const CashRegister: React.FC = () => {
                   <Box>
                     <Typography variant="caption" color="text.secondary">Apertura</Typography>
                     <Typography variant="h6" color="text.primary">
-                      ${registerStatus.opening_amount.toLocaleString('es-CO')}
+                      {formatMoney(registerStatus.opening_amount)}
                     </Typography>
                   </Box>
                   <Box>
                     <Typography variant="caption" color="text.secondary">Ingresos en caja</Typography>
                     <Typography variant="h6" color="success.main">
-                      +${(registerStatus.expected_amount - registerStatus.opening_amount).toLocaleString('es-CO')}
+                      {registerStatus.expected_amount >= registerStatus.opening_amount ? '+' : ''}{formatMoney(registerStatus.expected_amount - registerStatus.opening_amount)}
                     </Typography>
                   </Box>
                   <Box>
                     <Typography variant="caption" color="text.secondary">Efectivo esperado</Typography>
                     <Typography variant="h4" color="primary" fontWeight={700}>
-                      ${registerStatus.expected_amount.toLocaleString('es-CO')}
+                      {formatMoney(registerStatus.expected_amount)}
                     </Typography>
                   </Box>
                 </Box>
@@ -633,7 +679,7 @@ const CashRegister: React.FC = () => {
                       <ListItemText primary={methodName} />
                       <ListItemSecondaryAction>
                         <Typography variant="body1" fontWeight="bold">
-                          ${(amount as number).toLocaleString('es-CO')}
+                          {formatMoney(amount as number)}
                         </Typography>
                       </ListItemSecondaryAction>
                     </ListItem>
@@ -643,7 +689,7 @@ const CashRegister: React.FC = () => {
                     <ListItemText primary={<strong>Total Ventas</strong>} />
                     <ListItemSecondaryAction>
                       <Typography variant="h6" color="primary">
-                        ${registerStatus.sales_summary_for_display.total.toLocaleString('es-CO')}
+                        {formatMoney(registerStatus.sales_summary_for_display.total)}
                       </Typography>
                     </ListItemSecondaryAction>
                   </ListItem>
@@ -668,7 +714,7 @@ const CashRegister: React.FC = () => {
                         <ListItemText primary={methodName} />
                         <ListItemSecondaryAction>
                           <Typography variant="body1" fontWeight="bold" color="success.main">
-                            ${(amount as number).toLocaleString('es-CO')}
+                            {formatMoney(amount as number)}
                           </Typography>
                         </ListItemSecondaryAction>
                       </ListItem>
@@ -678,7 +724,7 @@ const CashRegister: React.FC = () => {
                       <ListItemText primary={<strong>Total Servicio</strong>} />
                       <ListItemSecondaryAction>
                         <Typography variant="h6" color="success.main">
-                          ${registerStatus.total_service_charge.toLocaleString('es-CO')}
+                          {formatMoney(registerStatus.total_service_charge)}
                         </Typography>
                       </ListItemSecondaryAction>
                     </ListItem>
@@ -697,7 +743,7 @@ const CashRegister: React.FC = () => {
                     <ListItemText primary="Apertura" />
                     <ListItemSecondaryAction>
                       <Typography variant="body1">
-                        ${registerStatus.opening_amount.toLocaleString('es-CO')}
+                        {formatMoney(registerStatus.opening_amount)}
                       </Typography>
                     </ListItemSecondaryAction>
                   </ListItem>
@@ -716,7 +762,7 @@ const CashRegister: React.FC = () => {
                       />
                       <ListItemSecondaryAction>
                         <Typography variant="body2" color="success.main">
-                          +${(amount as number).toLocaleString('es-CO')}
+                          +{formatMoney(amount as number)}
                         </Typography>
                       </ListItemSecondaryAction>
                     </ListItem>
@@ -733,10 +779,9 @@ const CashRegister: React.FC = () => {
                     <ListItemText primary="Otros ingresos" />
                     <ListItemSecondaryAction>
                       <Typography variant="body1" color="success.main">
-                        +${registerStatus.movements
+                        +{formatMoney(registerStatus.movements
                           .filter(m => m.type === 'in' && m.reference !== 'OPENING')
-                          .reduce((sum, m) => sum + m.amount, 0)
-                          .toLocaleString('es-CO')}
+                          .reduce((sum, m) => sum + m.amount, 0))}
                       </Typography>
                     </ListItemSecondaryAction>
                   </ListItem>
@@ -744,10 +789,9 @@ const CashRegister: React.FC = () => {
                     <ListItemText primary="Salidas" />
                     <ListItemSecondaryAction>
                       <Typography variant="body1" color="error.main">
-                        -${registerStatus.movements
+                        -{formatMoney(registerStatus.movements
                           .filter(m => m.type === 'out')
-                          .reduce((sum, m) => sum + m.amount, 0)
-                          .toLocaleString('es-CO')}
+                          .reduce((sum, m) => sum + m.amount, 0))}
                       </Typography>
                     </ListItemSecondaryAction>
                   </ListItem>
@@ -756,7 +800,7 @@ const CashRegister: React.FC = () => {
                     <ListItemText primary={<strong>Efectivo esperado</strong>} />
                     <ListItemSecondaryAction>
                       <Typography variant="h6" color="primary">
-                        ${registerStatus.expected_amount.toLocaleString('es-CO')}
+                        {formatMoney(registerStatus.expected_amount)}
                       </Typography>
                     </ListItemSecondaryAction>
                   </ListItem>
@@ -764,7 +808,7 @@ const CashRegister: React.FC = () => {
                 
                 {calculateDifference() !== 0 && (
                   <Alert severity={calculateDifference() > 0 ? 'success' : 'error'} sx={{ mt: 2 }}>
-                    Diferencia: ${calculateDifference().toLocaleString('es-CO')}
+                    Diferencia: {formatMoney(calculateDifference())}
                   </Alert>
                 )}
               </Paper>
@@ -818,7 +862,7 @@ const CashRegister: React.FC = () => {
                           color={['deposit', 'in', 'sale', 'refund'].includes(movement.type) ? 'success.main' : 'error.main'}
                         >
                           {['deposit', 'in', 'sale', 'refund'].includes(movement.type) ? '+' : '-'}
-                          ${movement.amount.toLocaleString('es-CO')}
+                          {formatMoney(movement.amount)}
                         </Typography>
                       </TableCell>
                       <TableCell>{movement.created_by}</TableCell>

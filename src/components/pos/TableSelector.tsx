@@ -29,6 +29,7 @@ import { Table } from '../../types/models';
 import { wailsOrderService } from '../../services/wailsOrderService';
 import { toast } from 'react-toastify';
 
+import { formatMoney } from '../../utils/money';
 interface TableSelectorProps {
   open: boolean;
   onClose: () => void;
@@ -270,7 +271,7 @@ const TableSelector: React.FC<TableSelectorProps> = ({
                               </Typography>
                               <Chip
                                 size="small"
-                                label={`$${table.current_order.total?.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) || '0'}`}
+                                label={formatMoney(table.current_order.total)}
                                 sx={{
                                   mt: 0.5,
                                   height: 20,

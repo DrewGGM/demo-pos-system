@@ -25,6 +25,7 @@ import {
 } from '@mui/icons-material';
 import { Product, Modifier, ModifierGroup } from '../../types/models';
 
+import { formatMoney } from '../../utils/money';
 export interface ModifierSelection {
   modifier: Modifier;
   quantity: number;
@@ -233,7 +234,7 @@ const ModifierDialog: React.FC<ModifierDialogProps> = ({
                             <Typography noWrap>{modifier.name}</Typography>
                             {modifier.price_change !== 0 && (
                               <Chip
-                                label={`${modifier.price_change > 0 ? '+' : ''}$${Math.abs(modifier.price_change).toLocaleString('es-CO')}`}
+                                label={`${modifier.price_change > 0 ? '+' : ''}${formatMoney(Math.abs(modifier.price_change))}`}
                                 color={modifier.price_change > 0 ? 'warning' : 'success'}
                                 size="small"
                                 sx={{ pointerEvents: 'none' }}
@@ -306,7 +307,7 @@ const ModifierDialog: React.FC<ModifierDialogProps> = ({
                               <Typography>{modifier.name}</Typography>
                               {modifier.price_change !== 0 && (
                                 <Chip
-                                  label={`${modifier.price_change > 0 ? '+' : ''}$${Math.abs(modifier.price_change).toLocaleString('es-CO')}`}
+                                  label={`${modifier.price_change > 0 ? '+' : ''}${formatMoney(Math.abs(modifier.price_change))}`}
                                   color={modifier.price_change > 0 ? 'warning' : 'success'}
                                   size="small"
                                   sx={{ pointerEvents: 'none' }}
@@ -338,7 +339,7 @@ const ModifierDialog: React.FC<ModifierDialogProps> = ({
                             <Typography>{modifier.name}</Typography>
                             {modifier.price_change !== 0 && (
                               <Chip
-                                label={`${modifier.price_change > 0 ? '+' : ''}$${Math.abs(modifier.price_change).toLocaleString('es-CO')}`}
+                                label={`${modifier.price_change > 0 ? '+' : ''}${formatMoney(Math.abs(modifier.price_change))}`}
                                 color={modifier.price_change > 0 ? 'warning' : 'success'}
                                 size="small"
                                 sx={{ pointerEvents: 'none' }}
@@ -373,7 +374,7 @@ const ModifierDialog: React.FC<ModifierDialogProps> = ({
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2, bgcolor: 'background.default', borderRadius: 1 }}>
           <Typography variant="h6">Total:</Typography>
           <Typography variant="h5" color="primary">
-            ${calculateTotalPrice().toLocaleString('es-CO')}
+            {formatMoney(calculateTotalPrice())}
           </Typography>
         </Box>
       </DialogContent>

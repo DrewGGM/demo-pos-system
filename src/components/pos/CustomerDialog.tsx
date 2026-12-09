@@ -32,7 +32,6 @@ import {
   Clear as ClearIcon,
   Add as AddIcon,
   Edit as EditIcon,
-  History as HistoryIcon,
   Print as PrintIcon,
 } from '@mui/icons-material';
 import { Customer } from '../../types/models';
@@ -209,8 +208,8 @@ const CustomerDialog: React.FC<CustomerDialogProps> = ({
     try {
       await wailsPrinterService.printCustomerDataForm();
       toast.success('Formato impreso correctamente');
-    } catch (error) {
-      toast.error('Error al imprimir formato');
+    } catch (error: any) {
+      toast.info(error?.message || 'Error al imprimir formato');
     }
   };
 

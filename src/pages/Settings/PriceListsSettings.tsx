@@ -34,6 +34,7 @@ import {
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
+import { formatMoney } from '../../utils/money';
 // PriceList row shape — mirrors the Go model field-for-field. We keep this
 // inline (instead of importing from wailsjs/go/models) to avoid coupling the
 // Settings UI to wails type-gen drift between builds.
@@ -511,7 +512,7 @@ const PriceListsSettings: React.FC = () => {
                         <TableRow key={row.product_id} hover>
                           <TableCell>{row.name}</TableCell>
                           <TableCell align="right" sx={{ color: 'text.secondary' }}>
-                            ${row.base_price.toLocaleString('es-CO')}
+                            {formatMoney(row.base_price)}
                           </TableCell>
                           <TableCell align="right" sx={{ width: 180 }}>
                             <TextField

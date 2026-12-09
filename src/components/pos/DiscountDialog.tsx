@@ -18,6 +18,7 @@ import {
 import { DiscountReason } from '../../types/models';
 import { wailsDiscountService } from '../../services/wailsDiscountService';
 
+import { formatMoney, formatPercent } from '../../utils/money';
 interface DiscountDialogProps {
   open: boolean;
   subtotal: number;
@@ -132,7 +133,7 @@ const DiscountDialog: React.FC<DiscountDialogProps> = ({
         type === 'percentage' ? raw : (subtotal > 0 ? (raw / subtotal) * 100 : 0);
       if (effectivePct > maxPercent) {
         setError(
-          `Tu rol solo puede aplicar hasta ${maxPercent}% (${effectivePct.toFixed(1)}% solicitado)`,
+          `Tu rol solo puede aplicar hasta ${maxPercent}% (${formatPercent(effectivePct)} solicitado)`,
         );
         return;
       }
@@ -164,7 +165,7 @@ const DiscountDialog: React.FC<DiscountDialogProps> = ({
           <Typography variant="body2" color="text.secondary">
             Subtotal de la orden:&nbsp;
             <Box component="span" sx={{ fontWeight: 700, color: 'text.primary' }}>
-              ${subtotal.toLocaleString('es-CO')}
+              {formatMoney(subtotal)}
             </Box>
           </Typography>
           {maxPercent > 0 && (
@@ -250,7 +251,7 @@ const DiscountDialog: React.FC<DiscountDialogProps> = ({
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="caption">Subtotal</Typography>
               <Typography variant="caption">
-                ${subtotal.toLocaleString('es-CO')}
+                {formatMoney(subtotal)}
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -258,7 +259,7 @@ const DiscountDialog: React.FC<DiscountDialogProps> = ({
                 Descuento{type === 'percentage' ? ` (${Math.min(100, Number(amountStr || 0))}%)` : ''}
               </Typography>
               <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                -${previewAmount.toLocaleString('es-CO')}
+                -{formatMoney(previewAmount)}
               </Typography>
             </Box>
             <Box
@@ -275,7 +276,7 @@ const DiscountDialog: React.FC<DiscountDialogProps> = ({
                 Total
               </Typography>
               <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1 }}>
-                ${(subtotal - previewAmount).toLocaleString('es-CO')}
+                {formatMoney(subtotal - previewAmount)}
               </Typography>
             </Box>
           </Box>

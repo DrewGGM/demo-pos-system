@@ -8,6 +8,7 @@ import {
   TextField,
   InputAdornment,
   IconButton,
+  Alert,
   Chip,
   Card,
   CardContent,
@@ -55,7 +56,11 @@ import {
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { format, startOfDay, endOfDay } from 'date-fns';
+// Sin locale, AdapterDateFns pide y muestra las fechas en MM/DD/YYYY: en una
+// pantalla en espanol para Colombia, "12/03/2026" se lee como 12 de marzo y se
+// interpreta como 3 de diciembre. Con `es` el formato pasa a DD/MM/YYYY.
+import { es as localeEs } from 'date-fns/locale';
+import { format } from 'date-fns';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '../../store';
 import {
@@ -72,6 +77,16 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import PageHeader from '../../components/PageHeader';
 import { GetRestaurantConfig } from '../../../wailsjs/go/services/ConfigService';
 
+import { formatMoney } from '../../utils/money';
+import { AVISO_DIAN_SIMULADA, ESPERA_VALIDACION_MS } from '../../services/demoDian';
+
+// Estados de la venta tal como se guardan (los del backend) y como se leen.
+const ESTADO_VENTA: Record<string, { texto: string; color: 'success' | 'warning' | 'error' }> = {
+  completed: { texto: 'Completada', color: 'success' },
+  partial_refund: { texto: 'Reembolso parcial', color: 'warning' },
+  refunded: { texto: 'Reembolsada', color: 'error' },
+};
+const estadoVenta = (estado?: string) => ESTADO_VENTA[estado || ''] || { texto: estado || '', color: 'error' as const };
 const Sales: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const confirm = useConfirm();
@@ -118,6 +133,15 @@ const Sales: React.FC = () => {
     loadSalesHistory();
   }, [page, rowsPerPage, startDate, endDate]);
 
+  // Mientras alguna factura esta "Validando...", se vuelve a leer cuando la
+  // DIAN simulada ya contesto, para que pase a "Aceptada" sin recargar.
+  const hayFacturasValidando = sales.some(s => s.electronic_invoice?.status === 'validating');
+  useEffect(() => {
+    if (!hayFacturasValidando) return;
+    const espera = setTimeout(loadSalesHistory, ESPERA_VALIDACION_MS + 300);
+    return () => clearTimeout(espera);
+  }, [hayFacturasValidando, sales]);
+
   const loadCompanyConfig = async () => {
     try {
       const config = await GetRestaurantConfig();
@@ -151,8 +175,8 @@ const Sales: React.FC = () => {
         await wailsSalesService.printReceipt(sale.id);
         toast.success('Recibo enviado a imprimir');
       }
-    } catch (error) {
-      toast.error('Error al imprimir recibo');
+    } catch (error: any) {
+      toast.info(error?.message || 'Error al imprimir recibo');
     }
   };
 
@@ -162,8 +186,8 @@ const Sales: React.FC = () => {
         await wailsSalesService.printInvoice(sale.id);
         toast.success('Factura enviada a imprimir');
       }
-    } catch (error) {
-      toast.error('Error al imprimir factura');
+    } catch (error: any) {
+      toast.info(error?.message || 'Error al imprimir factura');
     }
   };
 
@@ -187,9 +211,8 @@ const Sales: React.FC = () => {
       // Close dialog if open to show fresh data after refresh
       setDianResponseDialog(false);
 
-      toast.info('Reenviando factura electrónica a DIAN...');
       await wailsSalesService.resendElectronicInvoice(sale.id);
-      toast.success('Factura electrónica reenviada exitosamente');
+      toast.success('Factura electrónica reenviada a la DIAN');
       loadSalesHistory();
     } catch (error: any) {
       toast.error(error?.message || 'Error al enviar factura electrónica');
@@ -197,9 +220,15 @@ const Sales: React.FC = () => {
     }
   };
 
+  /** Lo que queda por devolver de una venta ya reembolsada en parte. */
+  const porDevolverDe = (sale: Sale) => Math.max(0, sale.total - ((sale as any).refunded_amount || 0));
+
   const handleOpenRefundDialog = (sale: Sale) => {
     setSelectedSale(sale);
-    setRefundAmount(sale.total);
+    // Lo que QUEDA por devolver, no el total: el servicio acota el reembolso
+    // contra el acumulado, asi que proponer el total en una venta ya devuelta
+    // a medias garantizaba un error con la cifra que la propia pantalla sugiere.
+    setRefundAmount(porDevolverDe(sale));
     setRefundReason('');
     setRefundDialog(true);
     handleMenuClose();
@@ -221,8 +250,10 @@ const Sales: React.FC = () => {
       toast.success('Reembolso procesado');
       setRefundDialog(false);
       loadSalesHistory();
-    } catch (error) {
-      toast.error('Error al procesar reembolso');
+    } catch (error: any) {
+      // El motivo real importa: "quedan $2.000 por devolver" le dice al cajero
+      // que corregir; "Error al procesar reembolso" no le dice nada.
+      toast.error(error?.message || 'Error al procesar reembolso');
     }
   };
 
@@ -285,9 +316,8 @@ const Sales: React.FC = () => {
   const handleResendInvoice = async (sale: Sale) => {
     try {
       if (sale.id) {
-        toast.info('Reenviando factura electrónica a DIAN...');
         await wailsSalesService.resendElectronicInvoice(sale.id);
-        toast.success('Factura electrónica reenviada exitosamente');
+        toast.success('Factura electrónica reenviada a la DIAN');
         loadSalesHistory();
       }
     } catch (error: any) {
@@ -321,9 +351,8 @@ const Sales: React.FC = () => {
         toast.error('Venta inválida');
         return;
       }
-      toast.info('Convirtiendo a factura electrónica y enviando a DIAN...');
       await wailsSalesService.convertToElectronicInvoice(sale.id);
-      toast.success('Factura electrónica enviada exitosamente');
+      toast.success('Factura electrónica enviada a la DIAN');
       loadSalesHistory();
     } catch (error: any) {
       toast.error(error?.message || 'Error al convertir a factura electrónica');
@@ -414,7 +443,7 @@ const Sales: React.FC = () => {
         totalSales: filteredTodaySales.length,
         totalAmount: filteredTodaySales.reduce((sum, sale) => sum + sale.total, 0),
         averageSale: filteredTodaySales.length > 0
-          ? filteredTodaySales.reduce((sum, sale) => sum + sale.total, 0) / filteredTodaySales.length
+          ? Math.round(filteredTodaySales.reduce((sum, sale) => sum + sale.total, 0) / filteredTodaySales.length)
           : 0,
       }
     : dailyStats;
@@ -479,7 +508,7 @@ const Sales: React.FC = () => {
                     Total Hoy
                   </Typography>
                   <Typography variant="h4">
-                    ${displayStats.totalAmount.toLocaleString('es-CO')}
+                    {formatMoney(displayStats.totalAmount)}
                   </Typography>
                 </Box>
                 <MoneyIcon sx={{ fontSize: 40, color: 'success.main', opacity: 0.3 }} />
@@ -496,7 +525,7 @@ const Sales: React.FC = () => {
                     Ticket Promedio
                   </Typography>
                   <Typography variant="h4">
-                    ${displayStats.averageSale.toLocaleString('es-CO')}
+                    {formatMoney(displayStats.averageSale)}
                   </Typography>
                 </Box>
                 <TrendingUpIcon sx={{ fontSize: 40, color: 'info.main', opacity: 0.3 }} />
@@ -550,7 +579,7 @@ const Sales: React.FC = () => {
             />
           </Grid>
           <Grid item xs={12} sm={3}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
               <DatePicker
                 label="Desde"
                 value={startDate}
@@ -562,7 +591,7 @@ const Sales: React.FC = () => {
             </LocalizationProvider>
           </Grid>
           <Grid item xs={12} sm={3}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={localeEs}>
               <DatePicker
                 label="Hasta"
                 value={endDate}
@@ -639,7 +668,7 @@ const Sales: React.FC = () => {
                     <TableCell>{sale.order?.items?.length || 0}</TableCell>
                     <TableCell>
                       <Typography variant="body2" fontWeight="bold">
-                        ${sale.total.toLocaleString('es-CO')}
+                        {formatMoney(sale.total)}
                       </Typography>
                       {(sale.discount || 0) > 0 && (
                         <Tooltip
@@ -651,7 +680,7 @@ const Sales: React.FC = () => {
                         >
                           <Chip
                             size="small"
-                            label={`-$${(sale.discount || 0).toLocaleString('es-CO')}`}
+                            label={`-${formatMoney(sale.discount)}`}
                             color="error"
                             variant="outlined"
                             sx={{ mt: 0.5, height: 18, fontSize: 10 }}
@@ -659,12 +688,16 @@ const Sales: React.FC = () => {
                         </Tooltip>
                       )}
                     </TableCell>
-                    <TableCell>{getPaymentMethodChip(sale.payment_details?.[0]?.payment_method?.name || 'cash')}</TableCell>
+                    <TableCell>
+                      {(sale.payment_details?.length ? sale.payment_details : [undefined]).map((pago, i) => (
+                        <Box key={i} sx={{ mb: 0.25 }}>{getPaymentMethodChip(pago?.payment_method?.name || 'Efectivo')}</Box>
+                      ))}
+                    </TableCell>
                     <TableCell>
                       <Chip
                         size="small"
-                        label={sale.status}
-                        color={sale.status === 'completed' ? 'success' : 'error'}
+                        label={estadoVenta(sale.status).texto}
+                        color={estadoVenta(sale.status).color}
                       />
                     </TableCell>
                     <TableCell>
@@ -859,11 +892,21 @@ const Sales: React.FC = () => {
             <ViewIcon sx={{ mr: 1 }} /> Ver Respuesta DIAN
           </MenuItem>
         )}
+        {/* Reembolso: tambien sobre una venta devuelta A MEDIAS.
+            La condicion era `status === 'completed'` a secas, asi que en cuanto
+            una venta pasaba a `partial_refund` desaparecia la opcion y no habia
+            forma de devolverle al cliente el resto que se le habia prometido. */}
+        {selectedSale &&
+          (selectedSale.status === 'completed' ||
+            (selectedSale.status === 'partial_refund' && porDevolverDe(selectedSale) > 0)) && (
+            <MenuItem onClick={() => selectedSale && handleOpenRefundDialog(selectedSale)}>
+              {selectedSale.status === 'partial_refund'
+                ? `Reembolsar el resto (${formatMoney(porDevolverDe(selectedSale))})`
+                : 'Reembolso'}
+            </MenuItem>
+          )}
         {selectedSale?.status === 'completed' && (
           <>
-            <MenuItem onClick={() => selectedSale && handleOpenRefundDialog(selectedSale)}>
-              Reembolso
-            </MenuItem>
             <Divider />
             <MenuItem onClick={() => selectedSale && handleDeleteSale(selectedSale)} sx={{ color: 'error.main' }}>
               <DeleteIcon sx={{ mr: 1 }} />
@@ -881,8 +924,8 @@ const Sales: React.FC = () => {
               Detalle de Venta #{selectedSale?.sale_number}
             </Typography>
             <Chip
-              label={selectedSale?.status}
-              color={selectedSale?.status === 'completed' ? 'success' : 'error'}
+              label={estadoVenta(selectedSale?.status).texto}
+              color={estadoVenta(selectedSale?.status).color}
               size="small"
             />
           </Box>
@@ -998,7 +1041,7 @@ const Sales: React.FC = () => {
                                   const totalChange = mod.price_change * modQty;
                                   const qtyLabel = modQty > 1 ? ` x${modQty}` : '';
                                   const priceLabel = totalChange !== 0
-                                    ? ` (${totalChange > 0 ? '+' : '-'}$${Math.abs(totalChange).toLocaleString('es-CO')})`
+                                    ? ` (${totalChange > 0 ? '+' : '-'}${formatMoney(Math.abs(totalChange))})`
                                     : '';
                                   return (
                                     <Typography
@@ -1022,11 +1065,11 @@ const Sales: React.FC = () => {
                           </TableCell>
                           <TableCell align="center">{item.quantity}</TableCell>
                           <TableCell align="right">
-                            ${(item.unit_price || 0).toLocaleString('es-CO')}
+                            {formatMoney(item.unit_price)}
                           </TableCell>
                           <TableCell align="right">
                             <Typography variant="body2" fontWeight="bold">
-                              ${(item.subtotal || 0).toLocaleString('es-CO')}
+                              {formatMoney(item.subtotal)}
                             </Typography>
                           </TableCell>
                         </TableRow>
@@ -1088,7 +1131,7 @@ const Sales: React.FC = () => {
                           )}
                         </Box>
                         <Typography variant="body2" fontWeight="bold">
-                          ${(payment.amount || 0).toLocaleString('es-CO')}
+                          {formatMoney(payment.amount)}
                         </Typography>
                       </Box>
                     ))}
@@ -1107,7 +1150,7 @@ const Sales: React.FC = () => {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="body2">Subtotal:</Typography>
                   <Typography variant="body2">
-                    ${(selectedSale.subtotal || 0).toLocaleString('es-CO')}
+                    {formatMoney(selectedSale.subtotal)}
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
@@ -1115,10 +1158,10 @@ const Sales: React.FC = () => {
                     {companyLiabilityId !== null && companyLiabilityId !== 117 ? 'Impuestos (19%):' : 'Impuestos (N/A):'}
                   </Typography>
                   <Typography variant="body2">
-                    ${companyLiabilityId !== null && companyLiabilityId !== 117 ? (selectedSale.tax || 0).toLocaleString('es-CO') : '0'}
+                    {formatMoney(companyLiabilityId !== null && companyLiabilityId !== 117 ? selectedSale.tax : 0)}
                   </Typography>
                 </Box>
-                {selectedSale.discount && selectedSale.discount > 0 && (
+                {(selectedSale.discount || 0) > 0 && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                     <Box>
                       <Typography variant="body2" color="error">Descuento:</Typography>
@@ -1133,7 +1176,7 @@ const Sales: React.FC = () => {
                       )}
                     </Box>
                     <Typography variant="body2" color="error">
-                      -${selectedSale.discount.toLocaleString('es-CO')}
+                      -{formatMoney(selectedSale.discount)}
                     </Typography>
                   </Box>
                 )}
@@ -1141,7 +1184,7 @@ const Sales: React.FC = () => {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Typography variant="h6">Total:</Typography>
                   <Typography variant="h6" color="primary">
-                    ${selectedSale.total.toLocaleString('es-CO')}
+                    {formatMoney(selectedSale.total)}
                   </Typography>
                 </Box>
                 {selectedSale.payment_details && selectedSale.payment_details.length > 0 && (
@@ -1149,13 +1192,13 @@ const Sales: React.FC = () => {
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
                       <Typography variant="body2">Recibido:</Typography>
                       <Typography variant="body2">
-                        ${(selectedSale.amount_paid || 0).toLocaleString('es-CO')}
+                        {formatMoney(selectedSale.amount_paid)}
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <Typography variant="body2" color="success.main">Cambio:</Typography>
                       <Typography variant="body2" color="success.main" fontWeight="bold">
-                        ${(selectedSale.change || 0).toLocaleString('es-CO')}
+                        {formatMoney(selectedSale.change)}
                       </Typography>
                     </Box>
                   </>
@@ -1241,11 +1284,12 @@ const Sales: React.FC = () => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h6">Factura Electrónica DIAN</Typography>
             <Chip
-              label={selectedElectronicInvoice?.invoice_number || 'N/A'}
+              label={selectedElectronicInvoice ? `${selectedElectronicInvoice.prefix}${selectedElectronicInvoice.invoice_number}` : 'N/A'}
               size="small"
               color="primary"
             />
           </Box>
+          <Alert severity="info" sx={{ mt: 1.5 }}>{AVISO_DIAN_SIMULADA}</Alert>
         </DialogTitle>
         <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tabs value={dianTab} onChange={(e, newValue) => setDianTab(newValue)} aria-label="DIAN data tabs">

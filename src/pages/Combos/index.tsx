@@ -45,13 +45,14 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '../../store';
 import { fetchProducts, fetchCategories } from '../../store/slices/productsSlice';
-import { Combo, ComboItem, Product, Category } from '../../types/models';
+import { Combo, ComboItem } from '../../types/models';
 import { wailsComboService } from '../../services/wailsComboService';
 import { toast } from 'react-toastify';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import PageHeader from '../../components/PageHeader';
 import { compressImageToBase64, getBase64Size } from '../../utils/imageUtils';
 
+import { formatMoney } from '../../utils/money';
 const Combos: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const confirm = useConfirm();
@@ -437,7 +438,7 @@ const Combos: React.FC = () => {
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, alignItems: 'center' }}>
                     <Typography variant="h6" color="primary">
-                      ${combo.price.toLocaleString('es-CO')}
+                      {formatMoney(combo.price)}
                     </Typography>
                     {combo.category && (
                       <Chip
@@ -634,7 +635,7 @@ const Combos: React.FC = () => {
                         <ListItem key={item.product_id || index}>
                           <ListItemText
                             primary={product?.name || 'Producto desconocido'}
-                            secondary={`$${(product?.price || 0).toLocaleString('es-CO')} c/u`}
+                            secondary={`${formatMoney(product?.price)} c/u`}
                           />
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mr: 1 }}>
                             <TextField
@@ -669,7 +670,7 @@ const Combos: React.FC = () => {
                       Valor total de productos:
                     </Typography>
                     <Typography variant="body1" fontWeight="bold">
-                      ${getComboProductsTotal().toLocaleString('es-CO')}
+                      {formatMoney(getComboProductsTotal())}
                     </Typography>
                   </Box>
                   {comboForm.price && comboForm.price > 0 && (
@@ -678,7 +679,7 @@ const Combos: React.FC = () => {
                         Ahorro para el cliente:
                       </Typography>
                       <Typography variant="body1" fontWeight="bold" color="success.main">
-                        ${(getComboProductsTotal() - comboForm.price).toLocaleString('es-CO')}
+                        {formatMoney(getComboProductsTotal() - comboForm.price)}
                       </Typography>
                     </Box>
                   )}
@@ -700,7 +701,7 @@ const Combos: React.FC = () => {
                       .filter(p => !comboForm.items?.find(item => item.product_id === p.id))
                       .map(product => (
                         <MenuItem key={product.id} value={product.id}>
-                          {product.name} (${product.price.toLocaleString('es-CO')})
+                          {product.name} ({formatMoney(product.price)})
                         </MenuItem>
                       ))}
                   </Select>
@@ -742,7 +743,7 @@ const Combos: React.FC = () => {
 
       <Fab
         color="primary"
-        aria-label="add"
+        aria-label="Agregar"
         sx={{ position: 'fixed', bottom: 16, right: 16 }}
         onClick={() => handleOpenComboDialog()}
       >

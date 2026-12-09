@@ -48,6 +48,7 @@ import {
 } from '../../services/wailsPermissionService';
 import { usePermissions } from '../../hooks';
 
+import { roleLabel } from '../../utils/statusUtils';
 // PermissionsAdmin renders the role × permission matrix as a category-grouped,
 // searchable, collapsible MUI table. Edits are saved on the fly (no global
 // "save" button) so the admin sees per-cell feedback.
@@ -373,7 +374,7 @@ const PermissionsAdmin: React.FC = () => {
                                 >
                                   {rm.icon}
                                 </Avatar>
-                                <span>{role}</span>
+                                <span>{roleLabel(role)}</span>
                               </Stack>
                             </TableCell>
                           );

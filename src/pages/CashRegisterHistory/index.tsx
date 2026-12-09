@@ -32,6 +32,7 @@ import { format } from 'date-fns';
 import { wailsAuthService } from '../../services/wailsAuthService';
 import { useDIANMode } from '../../hooks';
 
+import { formatMoney } from '../../utils/money';
 interface CashMovement {
   id: number;
   type: string;
@@ -172,7 +173,7 @@ const CashRegisterHistory: React.FC = () => {
                       Efectivo esperado
                     </Typography>
                     <Typography variant="h6" color="primary">
-                      ${(register.expected_amount || 0).toLocaleString('es-CO')}
+                      {formatMoney(register.expected_amount)}
                     </Typography>
                   </Grid>
                   <Grid item xs={12} md={3}>
@@ -189,7 +190,7 @@ const CashRegisterHistory: React.FC = () => {
                           : 'error.main'
                       }
                     >
-                      ${(register.difference || 0).toLocaleString('es-CO')}
+                      {formatMoney(register.difference)}
                     </Typography>
                   </Grid>
                   <Grid item xs={12} md={2}>
@@ -216,7 +217,7 @@ const CashRegisterHistory: React.FC = () => {
                           <ListItemText primary="Apertura" />
                           <ListItemSecondaryAction>
                             <Typography variant="body1">
-                              ${register.opening_amount.toLocaleString('es-CO')}
+                              {formatMoney(register.opening_amount)}
                             </Typography>
                           </ListItemSecondaryAction>
                         </ListItem>
@@ -236,7 +237,7 @@ const CashRegisterHistory: React.FC = () => {
                             />
                             <ListItemSecondaryAction>
                               <Typography variant="body2" color="success.main">
-                                +${(amount as number).toLocaleString('es-CO')}
+                                +{formatMoney(amount as number)}
                               </Typography>
                             </ListItemSecondaryAction>
                           </ListItem>
@@ -254,10 +255,9 @@ const CashRegisterHistory: React.FC = () => {
                           <ListItemText primary="Otros ingresos" />
                           <ListItemSecondaryAction>
                             <Typography variant="body1" color="success.main">
-                              +${register.movements
+                              +{formatMoney(register.movements
                                 .filter((m: CashMovement) => m.type === 'in' && m.reference !== 'OPENING')
-                                .reduce((sum: number, m: CashMovement) => sum + m.amount, 0)
-                                .toLocaleString('es-CO')}
+                                .reduce((sum: number, m: CashMovement) => sum + m.amount, 0))}
                             </Typography>
                           </ListItemSecondaryAction>
                         </ListItem>
@@ -265,10 +265,9 @@ const CashRegisterHistory: React.FC = () => {
                           <ListItemText primary="Gastos/Retiros" />
                           <ListItemSecondaryAction>
                             <Typography variant="body1" color="error.main">
-                              -${register.movements
+                              -{formatMoney(register.movements
                                 .filter((m: CashMovement) => m.type === 'out')
-                                .reduce((sum: number, m: CashMovement) => sum + m.amount, 0)
-                                .toLocaleString('es-CO')}
+                                .reduce((sum: number, m: CashMovement) => sum + m.amount, 0))}
                             </Typography>
                           </ListItemSecondaryAction>
                         </ListItem>
@@ -277,7 +276,7 @@ const CashRegisterHistory: React.FC = () => {
                           <ListItemText primary={<strong>Efectivo Esperado</strong>} />
                           <ListItemSecondaryAction>
                             <Typography variant="h6" color="primary">
-                              ${(register.expected_amount || 0).toLocaleString('es-CO')}
+                              {formatMoney(register.expected_amount)}
                             </Typography>
                           </ListItemSecondaryAction>
                         </ListItem>
@@ -285,7 +284,7 @@ const CashRegisterHistory: React.FC = () => {
                           <ListItemText primary={<strong>Efectivo Real (Cierre)</strong>} />
                           <ListItemSecondaryAction>
                             <Typography variant="h6">
-                              ${(register.closing_amount || 0).toLocaleString('es-CO')}
+                              {formatMoney(register.closing_amount)}
                             </Typography>
                           </ListItemSecondaryAction>
                         </ListItem>
@@ -304,7 +303,7 @@ const CashRegisterHistory: React.FC = () => {
                                   : 'error.main'
                               }
                             >
-                              ${(register.difference || 0).toLocaleString('es-CO')}
+                              {formatMoney(register.difference)}
                             </Typography>
                           </ListItemSecondaryAction>
                         </ListItem>
@@ -357,7 +356,7 @@ const CashRegisterHistory: React.FC = () => {
                                       fontWeight: 'bold',
                                     }}
                                   >
-                                    {movement.type === 'in' ? '+' : '-'}${movement.amount.toLocaleString('es-CO')}
+                                    {movement.type === 'in' ? '+' : '-'}{formatMoney(movement.amount)}
                                   </TableCell>
                                 </TableRow>
                               ))}

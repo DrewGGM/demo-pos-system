@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Paper,
@@ -39,12 +39,9 @@ import {
   Notifications as NotificationsIcon,
   Security as SecurityIcon,
   Palette as PaletteIcon,
-  Language as LanguageIcon,
-  Storage as StorageIcon,
   ExpandMore as ExpandMoreIcon,
   Edit as EditIcon,
   Save as SaveIcon,
-  QrCode as QrCodeIcon,
   Email as EmailIcon,
   Phone as PhoneIcon,
   LocationOn as LocationIcon,
@@ -794,7 +791,7 @@ const Settings: React.FC = () => {
       if (errorMsg.includes('no active printer found') || errorMsg.includes('record not found')) {
         toast.error('No hay impresoras configuradas. Usa "Detectar Impresoras" o "Agregar Manualmente".');
       } else if (errorMsg.includes('no default printer configured')) {
-        toast.error('Configura una impresora en Settings antes de imprimir.');
+        toast.error('Configura una impresora en Ajustes antes de imprimir.');
       } else {
         toast.error(`Error al imprimir: ${errorMsg}`);
       }

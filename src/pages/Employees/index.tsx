@@ -33,7 +33,6 @@ import {
   Phone as PhoneIcon,
   Lock as LockIcon,
   Badge as BadgeIcon,
-  AccessTime as TimeIcon,
 } from '@mui/icons-material';
 import { DataGrid, GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { wailsAuthService } from '../../services/wailsAuthService';

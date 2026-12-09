@@ -19,7 +19,6 @@ import {
   Tabs,
   Alert,
   TextField,
-  InputAdornment,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -32,6 +31,7 @@ import {
 import { OrderItem } from '../../types/models';
 import { toast } from 'react-toastify';
 
+import { formatMoney } from '../../utils/money';
 export interface UnallocatedItem {
   itemId: number;
   quantity: number;
@@ -272,7 +272,7 @@ const SplitBillDialog: React.FC<SplitBillDialogProps> = ({
                           {split.name}
                           <Chip
                             size="small"
-                            label={`$${split.total.toLocaleString('es-CO')}`}
+                            label={formatMoney(split.total)}
                             color={split.total > 0 ? 'primary' : 'default'}
                           />
                         </Box>
@@ -331,7 +331,7 @@ const SplitBillDialog: React.FC<SplitBillDialogProps> = ({
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
                               Disponible: {remaining} de {item.quantity} unidades
-                              {' • '}Precio unitario: ${unitPrice.toLocaleString('es-CO')}
+                              {' • '}Precio unitario: {formatMoney(unitPrice)}
                             </Typography>
                           </Box>
 
@@ -381,7 +381,7 @@ const SplitBillDialog: React.FC<SplitBillDialogProps> = ({
                             <Box sx={{ flex: 1 }} />
 
                             <Typography variant="body2" color="primary" fontWeight="bold">
-                              ${(unitPrice * currentQty).toLocaleString('es-CO')}
+                              {formatMoney(unitPrice * currentQty)}
                             </Typography>
 
                             {currentQty > 0 && (
@@ -416,7 +416,7 @@ const SplitBillDialog: React.FC<SplitBillDialogProps> = ({
                     }}
                   >
                     <Typography variant="h6" align="center">
-                      Total: ${currentSplit.total.toLocaleString('es-CO')}
+                      Total: {formatMoney(currentSplit.total)}
                     </Typography>
                   </Box>
                 </Box>
@@ -459,7 +459,7 @@ const SplitBillDialog: React.FC<SplitBillDialogProps> = ({
                         color={split.total > 0 ? 'primary' : 'text.disabled'}
                         sx={{ ml: 2, flexShrink: 0 }}
                       >
-                        ${split.total.toLocaleString('es-CO')}
+                        {formatMoney(split.total)}
                       </Typography>
                     </ListItem>
                   );
@@ -472,7 +472,7 @@ const SplitBillDialog: React.FC<SplitBillDialogProps> = ({
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography>Total de la Orden:</Typography>
                   <Typography fontWeight="bold">
-                    ${getTotalAmount().toLocaleString('es-CO')}
+                    {formatMoney(getTotalAmount())}
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
@@ -485,7 +485,7 @@ const SplitBillDialog: React.FC<SplitBillDialogProps> = ({
                         : 'warning.main'
                     }
                   >
-                    ${getAllocatedTotal().toLocaleString('es-CO')}
+                    {formatMoney(getAllocatedTotal())}
                   </Typography>
                 </Box>
                 {unallocatedItems.length > 0 && (

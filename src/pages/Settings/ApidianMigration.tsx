@@ -41,6 +41,7 @@ import {
 import { openFileDialog, isOpenFileDialogAvailable } from '../../lib/nativeDialog';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
+import { formatMoney } from '../../utils/money';
 // ApidianMigration is the wizard that walks an admin through importing a
 // MySQL dump of `apirestdian` into PosApp. Three steps:
 //   1. Pick the dump file.
@@ -385,7 +386,7 @@ const ApidianMigration: React.FC = () => {
                         <Chip size="small" label={labelForState(d.state_document_id)} color={stateColor(d.state_document_id)} />
                       </TableCell>
                       <TableCell>{d.date_issue}</TableCell>
-                      <TableCell align="right">${Math.round(d.total).toLocaleString('es-CO')}</TableCell>
+                      <TableCell align="right">{formatMoney(Math.round(d.total))}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: 11 }}>
                         {d.cufe ? d.cufe.slice(0, 24) + '…' : '-'}
                       </TableCell>
